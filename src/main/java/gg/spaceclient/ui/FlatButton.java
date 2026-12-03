@@ -64,6 +64,18 @@ public class FlatButton extends Button {
     }
 
     /**
+     * Draws nothing at all: a click target over something the screen draws
+     * itself. A grid of two hundred item cells as two hundred plates was most
+     * of what that screen cost.
+     */
+    private boolean bare = false;
+
+    public FlatButton bare() {
+        this.bare = true;
+        return this;
+    }
+
+    /**
      * These buttons are driven by the mouse only.
      *
      * Taking keyboard focus is actively harmful where they overlap the game:
@@ -111,6 +123,7 @@ public class FlatButton extends Button {
     @Override
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         lastMouseX = mouseX;
+        if (bare) return;
 
         boolean on = active.getAsBoolean();
         boolean hovered = isHovered();

@@ -107,7 +107,9 @@ public class DropLockScreen extends Screen {
         cells.clear();
 
         String typed = search != null ? search.getValue() : query;
-        search = new EditBox(this.font, left + 4, 74, 220, 14, Component.literal("Search"));
+        // Borderless, on a glass field the screen draws (see extractRenderState)
+        search = new EditBox(this.font, left + 12, 76, 204, 12, Component.literal("Search"));
+        search.setBordered(false);
         search.setHint(Component.literal("Search items..."));
         search.setValue(typed);
         search.setResponder(text -> {
@@ -151,7 +153,7 @@ public class DropLockScreen extends Screen {
                             DropLock.toggle(e.id());
                             SpaceClient.getConfigManager().save();
                             if (onlyLocked) refilter();
-                        }).asAction());
+                        }).asAction().bare());
             }
         }
 
@@ -199,6 +201,7 @@ public class DropLockScreen extends Screen {
         graphics.text(this.font, "Click the items you never want to drop by accident",
                 left + 32, 52, Theme.TEXT_DIM, false);
         graphics.fill(left, 96, left + PANEL_W, 97, Theme.BORDER);
+        Glass.flat(graphics, left + 4, 70, 220, 20, 0x30FFFFFF, 10);
 
         // Cells with no item behind them are not drawn at all
         var children = this.children();
@@ -213,20 +216,28 @@ public class DropLockScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
         Entry hovered = null;
+        if (!cells.isEmpty() && !shown.isEmpty()) {
+            int gx = cells.get(0)[0], gy = cells.get(0)[1];
+            int cols = columns();
+            int usedRows = Math.min(rows(), (shown.size() - scrollRow * cols + cols - 1) / cols);
+            Glass.flat(graphics, gx - 4, gy - 4, cols * CELL + 8, Math.max(1, usedRows) * CELL + 8,
+                    0x66101014, 12);
+        }
         for (int i = 0; i < cells.size(); i++) {
             Entry e = entryAt(i);
             if (e == null) continue;
             int x = cells.get(i)[0];
             int y = cells.get(i)[1];
             boolean locked = DropLock.isLocked(e.id());
+            boolean over = mouseX >= x && mouseX < x + CELL && mouseY >= y && mouseY < y + CELL;
             if (locked) {
-                // Lit plate and a red corner: readable at a glance in a full grid
-                graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 0x40FFFFFF);
-                graphics.fill(x + CELL - 7, y + 1, x + CELL - 1, y + 3, Theme.LOCKED);
-                graphics.fill(x + CELL - 3, y + 1, x + CELL - 1, y + 7, Theme.LOCKED);
+                // A lit plate and a red dot: readable at a glance in a full grid
+                Glass.flat(graphics, x + 1, y + 1, CELL - 2, CELL - 2, 0x70E5484D, 6);
+            } else if (over) {
+                Glass.flat(graphics, x + 1, y + 1, CELL - 2, CELL - 2, 0x44FFFFFF, 6);
             }
             drawIcon(graphics, e.stack(), x + 3, y + 3);
-            if (mouseX >= x && mouseX < x + CELL && mouseY >= y && mouseY < y + CELL) hovered = e;
+            if (over) hovered = e;
         }
 
         int infoY = this.height - 60;

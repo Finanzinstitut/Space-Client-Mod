@@ -208,9 +208,9 @@ public class MusicModule extends HudModule {
     public record Palette(int plate, int accent, int title, int sub, int track) {}
 
     private static final Palette SPOTIFY =
-            new Palette(0xE8101012, 0xFF1DB954, 0xFFFFFFFF, 0xFFA7A7A7, 0xFF3A3A3E);
+            new Palette(0xB8101014, 0xFF1DB954, 0xFFFFFFFF, 0xFFB4B4B8, 0x55FFFFFF);
     private static final Palette AMAZON =
-            new Palette(0xE80C141C, 0xFF4CC8F4, 0xFFFFFFFF, 0xFFA3BACB, 0xFF2C3C4A);
+            new Palette(0xB80C141C, 0xFF4CC8F4, 0xFFFFFFFF, 0xFFA3BACB, 0x55BFE6FF);
 
     public Palette palette(NowPlaying playing) {
         if (theme.is("PLAYER") && !playing.isEmpty()) {
@@ -226,9 +226,9 @@ public class MusicModule extends HudModule {
         return palette(track()).plate();
     }
 
-    /** Square-ish, like a player's mini view, rather than a capsule. */
+    /** A rounded card, like the players' own widgets - not a capsule. */
     @Override
-    protected int plateRadius(int plateHeight) { return 3; }
+    protected int plateRadius(int plateHeight) { return 12; }
 
     /**
      * Nothing at all while nothing plays, when that is what was asked for -
@@ -268,9 +268,6 @@ public class MusicModule extends HudModule {
         NowPlaying playing = track();
         boolean idle = playing.isEmpty();
         Palette colours = palette(playing);
-
-        // A hairline along the top, as the players' own mini views have
-        graphics.fill(x - 5, y - 5, x + WIDTH + 5, y - 4, 0x40FFFFFF);
 
         // Cover, or a record in its place while there is none
         Identifier cover = showCover.get() ? Cover.texture(playing) : null;
@@ -327,8 +324,11 @@ public class MusicModule extends HudModule {
         if (showProgress.get() && position >= 0 && duration > 0) {
             int barW = barRight - textX;
             int filled = (int) Math.round(barW * Math.min(1.0, position / duration));
-            graphics.fill(textX, y + ROW_Y + 1, barRight, y + ROW_Y + 3, colours.track());
-            graphics.fill(textX, y + ROW_Y + 1, textX + filled, y + ROW_Y + 3, colours.accent());
+            // A rounded track with the played part in the accent
+            gg.spaceclient.ui.Glass.flat(graphics, textX, y + ROW_Y + 1, barRight - textX, 3, colours.track(), 1);
+            if (filled >= 3) {
+                gg.spaceclient.ui.Glass.flat(graphics, textX, y + ROW_Y + 1, filled, 3, colours.accent(), 1);
+            }
 
             String time = clock(position) + " / " + clock(duration);
             small(graphics, time, textX, y + ROW_Y + 6, colours.sub());
@@ -351,9 +351,10 @@ public class MusicModule extends HudModule {
      */
     public static void drawControl(GuiGraphicsExtractor graphics, int x, int y, int size,
                                    int kind, boolean playing, Palette colours, boolean hovered) {
-        int base = kind == 1 ? colours.accent() : 0xFF2A2A2F;
-        if (hovered) base = kind == 1 ? (base & 0x00FFFFFF) | 0xC0000000 : 0xFF3A3A40;
-        graphics.fill(x, y, x + size, y + size, base);
+        int base = kind == 1 ? colours.accent() : 0x40FFFFFF;
+        if (hovered) base = kind == 1 ? (base & 0x00FFFFFF) | 0xC0000000 : 0x66FFFFFF;
+        // Round, glass buttons, as on the players' own widgets
+        gg.spaceclient.ui.Glass.flat(graphics, x, y, size, size, base, size / 2);
 
         int glyph = kind == 1 ? 0xFF0B0B0C : 0xFFE8E8E8;
         int inner = Math.max(5, size - 6);

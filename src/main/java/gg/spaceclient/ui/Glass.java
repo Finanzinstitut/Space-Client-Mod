@@ -40,6 +40,7 @@ public final class Glass {
                              int x, int y, int width, int height,
                              int tint, int radius) {
         if (width <= 0 || height <= 0) return;
+        if (GlassTexture.draw(graphics, x, y, width, height, tint, radius, GlassTexture.Style.FLAT)) return;
 
         int[] insets = insetsFor(radius);
         int alpha = (tint >>> 24) & 0xFF;
@@ -133,6 +134,8 @@ public final class Glass {
                             int tint, int radius, int clipTop, int clipBottom) {
         if (width <= 0 || height <= 0) return;
         if (y >= clipBottom || y + height <= clipTop) return;
+        if (GlassTexture.draw(graphics, x, y, width, height, tint, radius,
+                GlassTexture.Style.FLAT, clipTop, clipBottom)) return;
 
         int alpha = (tint >>> 24) & 0xFF;
         if (alpha == 0) return;
@@ -157,6 +160,7 @@ public final class Glass {
                              int tint, int radius) {
         if (width <= 0 || height <= 0) return;
         if (((tint >>> 24) & 0xFF) == 0) return;
+        if (GlassTexture.draw(graphics, x, y, width, height, tint, radius, GlassTexture.Style.FLOATING)) return;
         if (PlateTexture.draw(graphics, x, y, width, height, tint, radius)) return;
         plateInto(graphics::fill, x, y, width, height, tint, radius);
     }
@@ -210,6 +214,8 @@ public final class Glass {
                             int tint, int radius, int clipTop, int clipBottom) {
         if (width <= 0 || height <= 0) return;
         if (y >= clipBottom || y + height <= clipTop) return;
+        if (GlassTexture.draw(graphics, x, y, width, height, tint, radius,
+                GlassTexture.Style.FLOATING, clipTop, clipBottom)) return;
 
         int alpha = (tint >>> 24) & 0xFF;
         if (alpha == 0) return;

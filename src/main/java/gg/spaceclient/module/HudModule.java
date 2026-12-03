@@ -40,7 +40,10 @@ public abstract class HudModule extends Module {
     private static final int LEGACY_PLATE = 0x80404040;
 
     /** Near black and mostly opaque, which is what reads as glass on any world. */
-    private static final int GLASS_PLATE = 0xE60E0E14;
+    private static final int GLASS_PLATE = 0xA810101A;
+
+    /** The plate of 1.65 and before: darker and nearly opaque, before liquid glass. */
+    private static final int DARK_PLATE = 0xE60E0E14;
 
     private final ColorSetting backgroundColor = new ColorSetting(
             "background_color", "Background colour", "Colour of the plate", GLASS_PLATE);
@@ -65,7 +68,8 @@ public abstract class HudModule extends Module {
 
     protected int plateTint() {
         int stored = backgroundColor.get();
-        return stored == LEGACY_PLATE ? GLASS_PLATE : stored;
+        // An untouched plate of an older version takes today's glass
+        return stored == LEGACY_PLATE || stored == DARK_PLATE ? GLASS_PLATE : stored;
     }
 
     protected HudModule(String id, String name, String description,
