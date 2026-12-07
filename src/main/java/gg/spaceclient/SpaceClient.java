@@ -164,6 +164,10 @@ public class SpaceClient {
         // is attached.
         gg.spaceclient.net.Handshake.register();
 
+        // The phone OS nested in the 26.3 Fabric jar: a word in chat if it
+        // could not start
+        gg.spaceclient.compat.MineOS.init();
+
         // A button on the server list, where switching accounts is actually
         // needed - the in-game menu is out of reach from the main menu.
         Hooks.onScreenInit((client, screen, width, height) -> {

@@ -4,5 +4,6 @@
   "key.spaceclient.clip": "Save clip",
   "key.spaceclient.middleclick": "Middle mouse button (Mouse Tracker)",
   "key.categories.spaceclient.main": "Space Client",
-  "key.spaceclient.droplock": "Toggle Drop Lock"
+  "key.spaceclient.droplock": "Toggle Drop Lock",
+  "spaceclient.mineos.missing": "MineOS (the phone, key P) did not start: it needs Fabric Loader 0.20.1 or newer. Pick a newer loader in the instance settings."
 }

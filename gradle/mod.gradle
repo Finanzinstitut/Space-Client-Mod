@@ -55,3 +55,28 @@ loom {
         runDir = 'run'
     }
 }
+
+// MineOS (Finanzinstitut/Mine-OS, MIT) rides inside the jar for the versions
+// that name it in their gradle.properties: nested the way Fabric's own
+// Jar-in-Jar does it, so the launcher keeps installing a single file. Fabric
+// loads a nested mod only "if possible": should its loader or Fabric API
+// requirement not be met, the game still starts, without MineOS, and
+// compat/MineOS says so in chat.
+def bundledMineOS = project.findProperty('bundle_mineos')
+if (bundledMineOS) {
+    def nested = rootProject.file(bundledMineOS)
+    processResources {
+        inputs.file(nested)
+        filesMatching('fabric.mod.json') {
+            filter { line ->
+                line.trim().startsWith('"mixins"')
+                        ? "  \"jars\": [{\"file\": \"META-INF/jars/${nested.name}\"}],\n" + line
+                        : line
+            }
+        }
+    }
+    tasks.named('jar') {
+        from(nested) { into 'META-INF/jars' }
+        from(rootProject.file('bundled/mineos/LICENSE-MineOS.txt'))
+    }
+}
