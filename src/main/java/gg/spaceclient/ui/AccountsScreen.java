@@ -21,6 +21,9 @@ public class AccountsScreen extends Screen {
     private List<LauncherAccount> accounts = List.of();
     private final java.util.List<SettingsTile> tiles = new java.util.ArrayList<>();
 
+    /** The account the buttons act on, by UUID; the one playing by default. */
+    private String selected = null;
+
     private long openedAt = 0L;
     private int scrollRow = 0;
     private int rowCount = 0;
@@ -37,6 +40,11 @@ public class AccountsScreen extends Screen {
         tiles.clear();
 
         String playing = Minecraft.getInstance().getUser().getName();
+        if (selected == null || accounts.stream().noneMatch(a -> a.uuid().equals(selected))) {
+            selected = accounts.stream().filter(a -> a.username().equalsIgnoreCase(playing))
+                    .map(LauncherAccount::uuid).findFirst()
+                    .orElse(accounts.isEmpty() ? null : accounts.get(0).uuid());
+        }
 
         int columns = ScreenChrome.columnsFor(this.width);
         int left = ScreenChrome.blockLeft(this.width, columns);
@@ -51,6 +59,31 @@ public class AccountsScreen extends Screen {
         // the escape key.
         int bottom = ScreenChrome.bottomRow(this.height);
         int half = (blockWidth - ScreenChrome.GAP) / 2;
+        int upper = bottom - 24 - ScreenChrome.GAP / 2;
+
+        // Click a tile to pick an account; the upper row acts on the one picked
+        this.addRenderableWidget(new FlatButton(
+                left, upper, half, 24,
+                () -> "Use in this game",
+                () -> false,
+                () -> {
+                    LauncherAccount account = selectedAccount();
+                    if (account == null) return;
+                    SessionManager.applyAccount(account)
+                            .thenRun(() -> Minecraft.getInstance().execute(this::rebuildWidgets));
+                }
+        ).asAction());
+
+        this.addRenderableWidget(new FlatButton(
+                left + half + ScreenChrome.GAP, upper, half, 24,
+                () -> "Start instance",
+                () -> false,
+                () -> {
+                    LauncherAccount account = selectedAccount();
+                    if (account == null) return;
+                    gg.spaceclient.compat.Screens.set(new InstancePickScreen(this, account));
+                }
+        ).asAction());
 
         this.addRenderableWidget(new FlatButton(
                 left, bottom, half, 24,
@@ -67,7 +100,7 @@ public class AccountsScreen extends Screen {
                 this::onClose
         ).asAction());
 
-        int visible = ScreenChrome.rowsBetween(bottom - ScreenChrome.GAP, ScreenChrome.TILE_H);
+        int visible = ScreenChrome.rowsBetween(upper - ScreenChrome.GAP - 14, ScreenChrome.TILE_H);
         rowCount = (accounts.size() + columns - 1) / columns;
         scrollRow = Math.max(0, Math.min(Math.max(0, rowCount - visible), scrollRow));
 
@@ -89,11 +122,14 @@ public class AccountsScreen extends Screen {
                         ScreenChrome.TOP + slot * (ScreenChrome.TILE_H + ScreenChrome.GAP),
                         ScreenChrome.TILE_W, ScreenChrome.TILE_H,
                         account.username(),
-                        account.offline() ? "Offline profile" : "Microsoft account",
+                        (account.offline() ? "Offline profile" : "Microsoft account")
+                                + (current ? "  ·  playing" : ""),
                         SettingsTile.Mark.SKIN,
-                        () -> SessionManager.applyAccount(account)
-                                .thenRun(() -> Minecraft.getInstance().execute(this::rebuildWidgets))
-                ).withSelected(() -> current);
+                        () -> {
+                            selected = account.uuid();
+                            this.rebuildWidgets();
+                        }
+                ).withSelected(() -> account.uuid().equals(selected));
 
                 tile.setAppear(0f);
                 tiles.add(tile);
@@ -102,9 +138,14 @@ public class AccountsScreen extends Screen {
         }
     }
 
+    private LauncherAccount selectedAccount() {
+        return accounts.stream().filter(a -> a.uuid().equals(selected)).findFirst().orElse(null);
+    }
+
     private boolean scrollBy(double amount) {
         int visible = ScreenChrome.rowsBetween(
-                ScreenChrome.bottomRow(this.height) - ScreenChrome.GAP, ScreenChrome.TILE_H);
+                ScreenChrome.bottomRow(this.height) - 24 - ScreenChrome.GAP / 2 - ScreenChrome.GAP - 14,
+                ScreenChrome.TILE_H);
         int max = Math.max(0, rowCount - visible);
         if (max <= 0) return false;
 
@@ -153,7 +194,7 @@ public class AccountsScreen extends Screen {
         if (!status.isEmpty()) {
             graphics.text(this.font, status,
                     (this.width - this.font.width(status)) / 2,
-                    ScreenChrome.bottomRow(this.height) - 14,
+                    ScreenChrome.bottomRow(this.height) - 24 - ScreenChrome.GAP / 2 - 14,
                     SessionManager.isBusy() ? Theme.TEXT_DIM : Theme.CYAN, false);
         }
     }
