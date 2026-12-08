@@ -74,7 +74,12 @@ public final class Diagnostics {
         checks.add(new Check("Friends server", friendsUp,
                 friendsUp ? gg.spaceclient.net.Friends.status()
                           : gg.spaceclient.net.Friends.status()
-                            + "  (" + gg.spaceclient.net.Friends.BASE + ")"));
+                            + "  (" + gg.spaceclient.net.Friends.base() + ")"));
+
+        // --- Space Client's own server (friends, badges, lyrics cache) ---
+        boolean serverUp = gg.spaceclient.net.Backend.up() && "ok".equals(gg.spaceclient.net.Backend.state());
+        checks.add(new Check("Space Client server", serverUp,
+                gg.spaceclient.net.Backend.state() + "  (" + gg.spaceclient.net.Backend.SERVER + ")"));
 
         // --- field of view, needed for zoom ---
         Object fov = Reflect.call(mc.options, "fov", "getFov");

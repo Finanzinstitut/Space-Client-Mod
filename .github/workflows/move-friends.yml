@@ -1,0 +1,59 @@
+# Zieht die Freunde-Daten (Freunde, Anfragen, Nachrichten, Gruppen) aus der
+# Cloudflare-Datenbank auf den eigenen Server. Einmal ausfuehren, nachdem
+# server/install.sh auf dem Server gelaufen ist.
+#
+# Braucht drei Secrets (Settings -> Secrets and variables -> Actions):
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID  - wie beim Ausrollen des Workers
+#   SPACE_SERVER_IMPORT_KEY                      - gibt install.sh am Ende aus
+#
+# Die Daten gehen nur direkt per HTTPS an den Server; sie landen weder im Log
+# noch als Artefakt (bei einem oeffentlichen Repository koennte die jeder laden).
+# Nochmal ausfuehren ersetzt die Daten auf dem Server durch den Cloudflare-Stand.
+name: Move friends to own server
+
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: "Adresse des Servers"
+        default: "https://92-5-178-223.sslip.io:8443"
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      IMPORT_KEY: ${{ secrets.SPACE_SERVER_IMPORT_KEY }}
+      SERVER: ${{ inputs.server }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Secrets da?
+        run: |
+          for s in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID IMPORT_KEY; do
+            if [ -z "${!s}" ]; then echo "::error::Secret fuer $s fehlt."; exit 1; fi
+          done
+
+      - name: Server erreichbar?
+        run: curl -fsS --max-time 20 "$SERVER/health"
+
+      - name: Export aus Cloudflare
+        run: |
+          npx --yes wrangler@3 d1 export spaceclient-friends --remote --output "$RUNNER_TEMP/friends.sql" >/dev/null
+          echo "Export: $(wc -c < "$RUNNER_TEMP/friends.sql") Bytes"
+
+      - name: Auf den Server
+        run: |
+          code=$(curl -sS --max-time 300 -o "$RUNNER_TEMP/answer.json" -w '%{http_code}' \
+            -X POST -H "Authorization: Bearer $IMPORT_KEY" -H "Content-Type: application/sql" \
+            --data-binary @"$RUNNER_TEMP/friends.sql" "$SERVER/admin/import-friends")
+          rm -f "$RUNNER_TEMP/friends.sql"
+          echo "Antwort ($code):"; cat "$RUNNER_TEMP/answer.json"; echo
+          {
+            echo "### Freunde-Daten umgezogen"
+            echo '```'; cat "$RUNNER_TEMP/answer.json"; echo; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 200 ]

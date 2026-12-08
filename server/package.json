@@ -1,0 +1,11 @@
+{
+  "name": "spaceclient-server",
+  "private": true,
+  "type": "module",
+  "description": "Space Client's web services on one machine: friends, badges, Twitch, and a cache for lyrics and covers.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test test/server.test.mjs"
+  }
+}

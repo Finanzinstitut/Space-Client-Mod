@@ -194,7 +194,7 @@ public final class Twitch {
 
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
-                    .uri(URI.create(SpaceApi.BASE + path))
+                    .uri(URI.create(SpaceApi.base() + path))
                     .header("Authorization", "Bearer " + bearer)
                     .header("Content-Type", "application/json")
                     .timeout(Duration.ofSeconds(12));
@@ -214,6 +214,7 @@ public final class Twitch {
             return parsed;
 
         } catch (Throwable t) {
+            Backend.failed(t);
             status = "offline";
             return null;
         }

@@ -323,6 +323,9 @@ public final class Lyrics {
         return null;
     }
 
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5)).build();
+
     static String get(String url) throws Exception {
         try {
             return getOnce(url);
@@ -335,8 +338,10 @@ public final class Lyrics {
     }
 
     private static String getOnce(String url) throws Exception {
-        HttpResponse<String> response = HttpClient.newHttpClient().send(
-                HttpRequest.newBuilder(URI.create(url))
+        // Through Space Client's server when it is there: it keeps every
+        // answer, so a song anybody played before comes back at once
+        HttpResponse<String> response = gg.spaceclient.net.Backend.cachedGet(HTTP, url,
+                uri -> HttpRequest.newBuilder(uri)
                         .header("User-Agent", USER_AGENT)
                         .timeout(Duration.ofSeconds(8))
                         .GET().build(),
