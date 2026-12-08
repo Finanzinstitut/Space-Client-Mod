@@ -8,7 +8,7 @@
 set -euo pipefail
 
 HOST="${SPACE_HOST:-92-5-178-223.sslip.io}"
-PORT="${SPACE_PORT:-8443}"
+PORT="${SPACE_PORT:-9443}"
 APP=/opt/spaceclient-server
 DATA=/var/lib/spaceclient-server
 CONF=/etc/spaceclient-server

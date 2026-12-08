@@ -30,19 +30,29 @@ import javax.net.ssl.SSLException;
  * old addresses are used. An answer from the server, even an error, is the
  * server's answer and is not second-guessed.
  *
+ * Only used once its /health has answered as spaceclient-server.
+ *
  * The address can be changed without a new build: -Dspaceclient.server=...
  * (empty switches the server off).
  */
 public final class Backend {
 
     public static final String SERVER = System.getProperty(
-            "spaceclient.server", "https://92-5-178-223.sslip.io:8443").replaceAll("/+$", "");
+            "spaceclient.server", "https://92-5-178-223.sslip.io:9443").replaceAll("/+$", "");
 
     static final String LEGACY_FRIENDS = "https://spaceclient-friends.spaceclient-finanzinstitut.workers.dev";
     static final String LEGACY_BADGES = "https://spaceclient-badges.spaceclient-finanzinstitut.workers.dev";
 
     private static final long PAUSE_MS = 5 * 60_000;
 
+    /**
+     * Whether /health said this is Space Client's server. Nothing goes there
+     * before that: another program on the same port (the machine's panel
+     * holds 8443) would otherwise get every song and friends call and answer
+     * them with its own pages.
+     */
+    private static volatile boolean confirmed = false;
+    private static volatile boolean checking = false;
     private static volatile long downUntil = 0;
     private static volatile String state = "not checked yet";
 
@@ -54,7 +64,10 @@ public final class Backend {
     private Backend() {}
 
     public static boolean up() {
-        return !SERVER.isEmpty() && System.currentTimeMillis() >= downUntil;
+        if (SERVER.isEmpty()) return false;
+        if (System.currentTimeMillis() < downUntil) return false;
+        if (!confirmed) check();
+        return confirmed;
     }
 
     /** For the diagnostics page. */
@@ -69,24 +82,33 @@ public final class Backend {
      * was the server not being there, the next request goes the old way.
      */
     public static void failed(Throwable t) {
-        if (up() && unreachable(t)) markDown(t);
+        if (confirmed && unreachable(t)) markDown(t);
     }
 
-    /** A first look at startup, so the first song or friends poll does not wait on a dead server. */
+    /**
+     * Asks /health in the background; until it says "spaceclient-server" the
+     * old addresses are used. Called at startup, and again by up() once a
+     * pause is over.
+     */
     public static void check() {
-        if (SERVER.isEmpty()) return;
+        if (SERVER.isEmpty() || checking) return;
+        checking = true;
         CompletableFuture.runAsync(() -> {
             try {
                 HttpResponse<String> answer = HTTP.send(HttpRequest.newBuilder(URI.create(SERVER + "/health"))
                         .timeout(Duration.ofSeconds(6)).GET().build(), HttpResponse.BodyHandlers.ofString());
-                if (answer.statusCode() == 200) {
+                String body = answer.body() == null ? "" : answer.body().replace(" ", "");
+                if (answer.statusCode() == 200 && body.contains("\"service\":\"spaceclient-server\"")) {
                     downUntil = 0;
+                    confirmed = true;
                     state = "ok";
                 } else {
-                    markDown(new java.io.IOException("health " + answer.statusCode()));
+                    markDown(new java.io.IOException("not the Space Client server (HTTP " + answer.statusCode() + ")"));
                 }
             } catch (Throwable t) {
                 markDown(t);
+            } finally {
+                checking = false;
             }
         });
     }
@@ -112,6 +134,7 @@ public final class Backend {
     }
 
     private static void markDown(Throwable t) {
+        confirmed = false;
         downUntil = System.currentTimeMillis() + PAUSE_MS;
         String why = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
         if (!why.equals(state)) SpaceClient.LOGGER.info("Space Client server not reachable ({}), using the old addresses for a while", why);

@@ -12,7 +12,7 @@ Ein Song, den irgendwer schon einmal gehört hat, kommt danach in Millisekunden
 statt in einer halben Sekunde, und Ausfälle oder Limits von LRCLIB treffen die
 Spieler kaum noch.
 
-Die Mod (ab 1.69.0) nutzt `https://92-5-178-223.sslip.io:8443` und nimmt
+Die Mod (ab 1.69.1) nutzt `https://92-5-178-223.sslip.io:9443` und nimmt
 automatisch die alten Adressen, solange der Server nicht erreichbar ist.
 MineOS läuft schon auf dem Server und wird hiervon nicht angefasst.
 
@@ -26,10 +26,10 @@ curl -fsSL https://raw.githubusercontent.com/Finanzinstitut/Space-Client-Mod/mai
 
 Das Skript installiert Node.js, legt den Dienst `spaceclient-server` an,
 übernimmt das Zertifikat, das für `92-5-178-223.sslip.io` schon auf dem Server
-liegt (Port 80/443 gehören dem Panel, das dort läuft), öffnet Port 8443 in der
+liegt (das Panel dort hat es schon; Port 8443 gehört ihm, deshalb 9443), öffnet Port 9443 in der
 Server-Firewall und zeigt am Ende zwei Dinge, die nur du machen kannst:
 
-1. **Oracle-Konsole:** Port 8443 (TCP) in der Security List freigeben.
+1. **Oracle-Konsole:** Port 9443 (TCP) in der Security List freigeben.
 2. **Freunde-Daten umziehen:** den angezeigten Schlüssel als GitHub-Secret
    `SPACE_SERVER_IMPORT_KEY` anlegen, dann *Actions → Move friends to own
    server → Run workflow*.
@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/Finanzinstitut/Space-Client-Mod/mai
 ## Nachsehen
 
 ```bash
-curl -s https://92-5-178-223.sslip.io:8443/health      # läuft er?
+curl -s https://92-5-178-223.sslip.io:9443/health      # läuft er?
 sudo journalctl -u spaceclient-server -n 50            # Log
 sudo systemctl restart spaceclient-server              # neu starten
 ```
