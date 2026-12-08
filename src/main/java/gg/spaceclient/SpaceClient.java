@@ -168,6 +168,10 @@ public class SpaceClient {
         // could not start
         gg.spaceclient.compat.MineOS.init();
 
+        // Space Client's own server for friends, badges and the lyrics cache:
+        // a first look, so nothing waits on it if it is down
+        gg.spaceclient.net.Backend.check();
+
         // A button on the server list, where switching accounts is actually
         // needed - the in-game menu is out of reach from the main menu.
         Hooks.onScreenInit((client, screen, width, height) -> {

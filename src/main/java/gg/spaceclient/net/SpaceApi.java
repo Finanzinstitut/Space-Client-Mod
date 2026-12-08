@@ -39,17 +39,10 @@ import java.util.UUID;
 public final class SpaceApi {
 
     /**
-     * The worker.
-     *
-     * ---> FILL THIS IN <--- The old value went with ShopClient and I have no
-     * copy of it. It is whatever `wrangler deploy` prints for the
-     * `spaceclient-badges` worker, without a trailing slash - typically
-     * https://spaceclient-badges.<your-subdomain>.workers.dev
-     *
-     * Until it is right, every call here fails quietly and the feature simply
-     * does nothing. Nothing else in the mod is affected.
+     * The badge service: Space Client's server, or the old spaceclient-badges
+     * worker while the server cannot be reached (see Backend).
      */
-    public static final String BASE = "https://spaceclient-badges.spaceclient-finanzinstitut.workers.dev";
+    public static String base() { return Backend.badges(); }
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -125,7 +118,7 @@ public final class SpaceApi {
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE + "/np/session"))
+                    .uri(URI.create(base() + "/np/session"))
                     .header("X-Space-Name", name)
                     .header("X-Space-Server", serverId)
                     .header("Content-Type", "application/json")
@@ -155,6 +148,7 @@ public final class SpaceApi {
             return token;
 
         } catch (Throwable t) {
+            Backend.failed(t);
             status = "could not reach the worker: " + t.getMessage();
             return "";
         }
@@ -398,7 +392,7 @@ public final class SpaceApi {
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE + "/register"))
+                    .uri(URI.create(base() + "/register"))
                     .header("Authorization", "Bearer " + bearer)
                     .header("Content-Type", "application/json")
                     .timeout(Duration.ofSeconds(10))
@@ -425,6 +419,7 @@ public final class SpaceApi {
             return true;
 
         } catch (Throwable t) {
+            Backend.failed(t);
             badgeStatus = "register failed: " + t.getMessage();
             return false;
         }
@@ -463,7 +458,7 @@ public final class SpaceApi {
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE + "/presence"))
+                    .uri(URI.create(base() + "/presence"))
                     .header("Authorization", "Bearer " + bearer)
                     .timeout(Duration.ofSeconds(10))
                     .POST(HttpRequest.BodyPublishers.noBody())
@@ -487,6 +482,7 @@ public final class SpaceApi {
             return true;
 
         } catch (Throwable t) {
+            Backend.failed(t);
             badgeStatus = "presence failed: " + t.getMessage();
             return false;
         }
@@ -506,7 +502,7 @@ public final class SpaceApi {
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE + "/presence"))
+                    .uri(URI.create(base() + "/presence"))
                     .header("Authorization", "Bearer " + bearer)
                     .timeout(Duration.ofSeconds(5))
                     .method("DELETE", HttpRequest.BodyPublishers.noBody())
@@ -514,6 +510,7 @@ public final class SpaceApi {
             http().send(request, HttpResponse.BodyHandlers.ofString());
             badgeStatus = "offline";
         } catch (Throwable ignored) {
+            Backend.failed(ignored);
             // Leaving is best effort: the entry expires anyway
         }
     }
@@ -533,7 +530,7 @@ public final class SpaceApi {
     public static List<String> badgeUsers() {
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE + "/users"))
+                    .uri(URI.create(base() + "/users"))
                     .header("Accept", "application/json")
                     .timeout(Duration.ofSeconds(10))
                     .GET()
@@ -557,6 +554,7 @@ public final class SpaceApi {
             return users;
 
         } catch (Throwable t) {
+            Backend.failed(t);
             badgeStatus = "roster failed: " + t.getMessage();
             return null;
         }

@@ -55,9 +55,10 @@ public final class Friends {
      * second deployment, somebody running their own - needs a launch argument
      * rather than a new build of the mod.
      */
-    public static final String BASE = System.getProperty(
-            "spaceclient.friends",
-            "https://spaceclient-friends.spaceclient-finanzinstitut.workers.dev");
+    private static final String OVERRIDE = System.getProperty("spaceclient.friends", "");
+
+    /** Space Client's server, or the old friends worker while it cannot be reached (see Backend). */
+    public static String base() { return OVERRIDE.isEmpty() ? Backend.friends() : OVERRIDE; }
 
     /** One person, as the list shows them. */
     public record Person(String uuid, String name) {}
@@ -641,7 +642,7 @@ public final class Friends {
     private static JsonObject songCall(String path, String body, boolean withToken) {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE + path))
+                    .uri(URI.create(base() + path))
                     .header("Content-Type", "application/json")
                     .timeout(Duration.ofSeconds(15))
                     .POST(HttpRequest.BodyPublishers.ofString(body));
@@ -661,6 +662,7 @@ public final class Friends {
             songStatus = path + " ok";
             return JsonParser.parseString(response.body()).getAsJsonObject();
         } catch (Throwable t) {
+            Backend.failed(t);
             songStatus = path + " failed: " + t.getClass().getSimpleName();
             return null;
         }
@@ -681,7 +683,7 @@ public final class Friends {
     private static JsonObject call(String path, String body, Tweak tweak, boolean withToken) {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE + path))
+                    .uri(URI.create(base() + path))
                     .header("Content-Type", "application/json")
                     // Longer than the worker's own hold, or every poll would
                     // look like a failure a moment before its answer arrived
@@ -715,6 +717,7 @@ public final class Friends {
             return parsed;
 
         } catch (Throwable t) {
+            Backend.failed(t);
             // With the reason, not without it. "Could not reach the server" on
             // its own is the message that makes a diagnostics screen useless.
             status = "could not reach the friends server: "

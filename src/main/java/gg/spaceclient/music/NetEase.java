@@ -105,8 +105,8 @@ final class NetEase {
     }
 
     private static String get(String url) throws Exception {
-        HttpResponse<String> response = HTTP.send(
-                HttpRequest.newBuilder(URI.create(url))
+        HttpResponse<String> response = gg.spaceclient.net.Backend.cachedGet(HTTP, url,
+                uri -> HttpRequest.newBuilder(uri)
                         .header("User-Agent", "Mozilla/5.0 (SpaceClient)")
                         .header("Referer", "https://music.163.com/")
                         .timeout(Duration.ofSeconds(8))

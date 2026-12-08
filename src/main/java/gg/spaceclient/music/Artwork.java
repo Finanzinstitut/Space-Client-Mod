@@ -164,7 +164,8 @@ public final class Artwork {
     }
 
     private static String text(String url) throws Exception {
-        HttpResponse<String> response = HTTP.send(request(url), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = gg.spaceclient.net.Backend.cachedGet(HTTP, url,
+                uri -> request(uri.toString()), HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() == 200) return response.body();
         if (response.statusCode() == 404) return null;
         throw new java.io.IOException("answered " + response.statusCode());
