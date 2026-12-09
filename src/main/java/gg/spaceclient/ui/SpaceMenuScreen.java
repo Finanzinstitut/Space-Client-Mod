@@ -58,12 +58,23 @@ import java.util.Locale;
  */
 public class SpaceMenuScreen extends Screen {
 
-    private static final int RAIL_W = 128;
-    private static final int HEADER_H = 46;
-    private static final int FOOTER_H = 34;
-    private static final int PAD = 14;
-    private static final int GAP = 8;
-    private static final int SEARCH_W = 160;
+    private static final int RAIL_W = 108;
+    private static final int HEADER_H = 40;
+    private static final int FOOTER_H = 28;
+    private static final int PAD = 12;
+    private static final int GAP = 6;
+    private static final int SEARCH_W = 132;
+
+    /**
+     * The four parts of the menu, as tabs along the top: the modules, and
+     * three sets of places to go. The places used to hang below the filters
+     * in one long rail that ran out of room before it ran out of entries.
+     */
+    private static final String[][] TABS = {
+            {"modules", "Modules"}, {"tools", "Tools"}, {"profile", "Profile"}, {"client", "Client"}};
+
+    /** Kept across openings: the menu comes back where it was left. */
+    private static String tab = "modules";
 
     /** Null means every category. */
     private String category = null;
@@ -125,7 +136,7 @@ public class SpaceMenuScreen extends Screen {
     // drops to one column and stops being a grid, and above the maximum a
     // centred panel starts to read as the full-screen takeover this replaced.
 
-    private int panelW() { return Math.max(440, Math.min(880, this.width - 60)); }
+    private int panelW() { return Math.max(520, Math.min(820, this.width - 40)); }
 
     // ---------------- size ----------------
     //
@@ -164,14 +175,14 @@ public class SpaceMenuScreen extends Screen {
     public void mouseMoved(double mouseX, double mouseY) {
         super.mouseMoved(mouseX / scale, mouseY / scale);
     }
-    private int panelH() { return Math.max(260, Math.min(480, this.height - 50)); }
+    private int panelH() { return Math.max(300, Math.min(470, this.height - 40)); }
     private int panelX() { return (this.width - panelW()) / 2; }
     private int panelY() { return (this.height - panelH()) / 2; }
 
-    private int gridLeft()   { return panelX() + RAIL_W + PAD; }
+    private int gridLeft()   { return panelX() + ("modules".equals(tab) ? RAIL_W + PAD : PAD); }
     private int gridRight()  { return panelX() + panelW() - PAD; }
-    private int gridTop()    { return panelY() + HEADER_H + 6; }
-    private int gridBottom() { return panelY() + panelH() - FOOTER_H - 22; }
+    private int gridTop()    { return panelY() + HEADER_H + 8; }
+    private int gridBottom() { return panelY() + panelH() - FOOTER_H - 4; }
 
     // ---------------- data ----------------
 
@@ -232,15 +243,95 @@ public class SpaceMenuScreen extends Screen {
         // Before anything is placed: every position below is worked out from
         // width and height, so this is the one spot that has to know the menu
         // is drawn at less than full size.
-        scale = SpaceClient.getSettings().menuScale() / 100f;
-        var window = Minecraft.getInstance().getWindow();
-        this.width = Math.round(window.getGuiScaledWidth() / scale);
-        this.height = Math.round(window.getGuiScaledHeight() / scale);
+        // The size setting is applied for every Space Client screen now, by
+        // UiScale; this screen is laid out at whatever canvas that gives
+        scale = 1f;
 
-        buildSearch();
-        buildRail();
+        buildTabs();
+        if ("modules".equals(tab)) {
+            buildSearch();
+            buildRail();
+            buildGrid();
+        } else {
+            // No grid on these tabs: nothing left over for the footer's hint
+            cards.clear();
+            visible = new ArrayList<>();
+            buildTiles();
+        }
         buildFooter();
-        buildGrid();
+    }
+
+    /** The tabs, right of the name. */
+    private void buildTabs() {
+        int x = panelX() + 112;
+        int y = panelY() + 11;
+        for (String[] entry : TABS) {
+            String id = entry[0];
+            int w = this.font.width(entry[1]) + 18;
+            this.addRenderableWidget(new NavButton(x, y, w, 18, NavButton.Style.CHIP,
+                    () -> entry[1], () -> id.equals(tab), () -> switchTab(id)));
+            x += w + 4;
+        }
+    }
+
+    private void switchTab(String id) {
+        if (id.equals(tab)) return;
+        tab = id;
+        scrollWanted = 0f;
+        scrollShown = 0f;
+        restartGrid();
+        this.rebuildWidgets();
+    }
+
+    /** For the screenshot driver in development; not used by the game. */
+    void devTab(String id) { switchTab(id); }
+
+    /** The places in the Tools, Profile and Client tabs. */
+    private void buildTiles() {
+        List<String[]> places = new ArrayList<>();
+        switch (tab) {
+            case "tools" -> {
+                places.add(new String[] {"Friends", "Friends, groups and messages", "friends"});
+                places.add(new String[] {"Move HUD", "Drag the HUD where you want it", "hud"});
+                places.add(new String[] {"Item Shower", "Items raining in the menu background", "itemshower"});
+                places.add(new String[] {"Drop Lock", "Items you cannot drop by accident", "droplock"});
+                if (Minecraft.getInstance().hasSingleplayerServer()) {
+                    places.add(new String[] {"Host World", "Open this world to friends", "host"});
+                }
+            }
+            case "profile" -> {
+                places.add(new String[] {"Accounts", "Switch account, start an instance", "accounts"});
+                places.add(new String[] {"Skins", "Your skins and capes", "skins"});
+                places.add(new String[] {"Cosmetics", "Cosmetica cosmetics", "cosmetica"});
+            }
+            default -> {
+                places.add(new String[] {"Appearance", "Font, accent colour, background", "appearance"});
+                places.add(new String[] {"Streamer Mode", "Hide what viewers should not see", "streamer"});
+                places.add(new String[] {"Menu Size", "Bigger or smaller client menus", "size"});
+                places.add(new String[] {"Diagnostics", "What works and what does not", "diagnostics"});
+                places.add(new String[] {"Credits", "Who made what", "credits"});
+            }
+        }
+
+        int left = gridLeft();
+        int room = gridRight() - left;
+        int columns = room >= 3 * 170 + 2 * GAP ? 3 : 2;
+        int w = (room - (columns - 1) * GAP) / columns;
+        for (int i = 0; i < places.size(); i++) {
+            String[] place = places.get(i);
+            int x = left + (i % columns) * (w + GAP);
+            int y = gridTop() + (i / columns) * (40 + GAP);
+            java.util.function.Supplier<String> title = "size".equals(place[2])
+                    ? () -> "Menu Size: " + sizeName()
+                    : "streamer".equals(place[2])
+                    ? () -> "Streamer Mode" + (StreamerMode.isOn() ? ": on" : "")
+                    : () -> place[0];
+            this.addRenderableWidget(new MenuTile(x, y, w, 40, title, place[1], () -> open(place[2])));
+        }
+    }
+
+    private static String sizeName() {
+        return UiScale.sizeName();
     }
 
     /**
@@ -256,10 +347,10 @@ public class SpaceMenuScreen extends Screen {
     private void buildSearch() {
         // Starts past the magnifier rather than at the pill's edge, so the
         // caret never sits on top of the glyph.
-        int x = panelX() + panelW() - PAD - SEARCH_W + 26;
+        int x = panelX() + panelW() - PAD - SEARCH_W + 22;
         int y = panelY() + 16;
 
-        search = new EditBox(this.font, x, y, SEARCH_W - 36, 14, Component.literal("Search"));
+        search = new EditBox(this.font, x, y, SEARCH_W - 30, 12, Component.literal("Search"));
         search.setBordered(false);
         search.setMaxLength(48);
         search.setTextColor(Theme.TEXT);
@@ -278,19 +369,6 @@ public class SpaceMenuScreen extends Screen {
         this.addRenderableWidget(search);
         this.setInitialFocus(search);
 
-        // The menu's own size, in the header next to the search: the footer
-        // has no room left at the narrowest panel. Each press is one step
-        // smaller, and the smallest wraps back to full.
-        this.addRenderableWidget(new NavButton(
-                panelX() + panelW() - PAD - SEARCH_W - 6 - 74, panelY() + 13, 74, 20,
-                NavButton.Style.CHIP,
-                () -> "Size " + SpaceClient.getSettings().menuScale() + "%",
-                () -> SpaceClient.getSettings().menuScale() < 100,
-                () -> {
-                    SpaceClient.getSettings().cycleMenuScale();
-                    SpaceClient.getConfigManager().save();
-                    this.rebuildWidgets();
-                }));
     }
 
     /**
@@ -303,13 +381,13 @@ public class SpaceMenuScreen extends Screen {
      */
     private void buildRail() {
         int x = panelX() + 8;
-        int w = RAIL_W - 16;
-        int y = panelY() + HEADER_H + 6;
+        int w = RAIL_W - 12;
+        int y = panelY() + HEADER_H + 8;
 
         shelves = buildShelves();
         for (String shelf : shelves) {
             this.addRenderableWidget(new RailEntry(
-                    x, y, w, 20,
+                    x, y, w, 18,
                     () -> shelfName(shelf),
                     () -> java.util.Objects.equals(category, shelf),
                     () -> countIn(shelf),
@@ -320,14 +398,16 @@ public class SpaceMenuScreen extends Screen {
                         restartGrid();
                         this.rebuildWidgets();
                     }));
-            y += 22;
+            y += 20;
         }
+        y += 6;
 
         // Sits apart from the shelves because it stacks with them rather than
         // replacing them: "HUD, and only the ones that are on" is a reasonable
         // thing to ask for.
+        railDividerY = y - 3;
         this.addRenderableWidget(new RailEntry(
-                x, y, w, 20,
+                x, y, w, 18,
                 () -> "Active",
                 () -> onlyEnabled,
                 () -> {
@@ -343,38 +423,6 @@ public class SpaceMenuScreen extends Screen {
                     restartGrid();
                     this.rebuildWidgets();
                 }));
-        y += 30;
-
-        // Below the Active row, not through it. The gap after that row is 30
-        // and the row is 20 tall, so the halfway point of the gap is five
-        // pixels back from where the destinations start.
-        railDividerY = y - 5;
-
-        String[][] places = {
-                {"Friends", "friends"},
-                {"Move HUD", "hud"},
-                {"Item Shower", "itemshower"},
-                {"Drop Lock", "droplock"},
-                {"Accounts", "accounts"},
-                {"Skins", "skins"},
-                {"Cosmetics", "cosmetica"},
-                {"Appearance", "appearance"},
-                {"Diagnostics", "diagnostics"},
-                {"Credits", "credits"},
-        };
-
-        int floor = panelY() + panelH() - FOOTER_H - 4;
-        for (String[] place : places) {
-            if (y + 20 > floor) break;   // a line half under the footer is worse than none
-            String opens = place[1];
-            this.addRenderableWidget(new RailEntry(
-                    x, y, w, 20,
-                    () -> place[0],
-                    () -> false,
-                    null,
-                    () -> open(opens)));
-            y += 22;
-        }
     }
 
     /** Where the line between filters and destinations is drawn. */
@@ -393,6 +441,14 @@ public class SpaceMenuScreen extends Screen {
             case "appearance" -> gg.spaceclient.compat.Screens.set(new AppearanceScreen(this));
             case "diagnostics" -> gg.spaceclient.compat.Screens.set(new DiagnosticsScreen(this));
             case "credits" -> gg.spaceclient.compat.Screens.set(new CreditsScreen(this));
+            case "streamer" -> gg.spaceclient.compat.Screens.set(new StreamerScreen(this));
+            case "host" -> gg.spaceclient.compat.Screens.set(new HostWorldScreen(this));
+            case "size" -> {
+                SpaceClient.getSettings().cycleMenuScale();
+                SpaceClient.getConfigManager().save();
+                // The canvas changes with it, so the screen is laid out again
+                mc.execute(() -> gg.spaceclient.compat.Screens.set(new SpaceMenuScreen()));
+            }
             default -> { }
         }
     }
@@ -406,11 +462,12 @@ public class SpaceMenuScreen extends Screen {
      * of them is a destination, so none of them belongs in the rail.
      */
     private void buildFooter() {
-        int y = panelY() + panelH() - FOOTER_H + 7;
-        int x = panelX() + RAIL_W + PAD;
+        int y = panelY() + panelH() - FOOTER_H + 6;
+        int right = panelX() + panelW() - PAD;
 
+        int pinW = 84, layoutW = 110;
         this.addRenderableWidget(new NavButton(
-                x, y, 104, 20, NavButton.Style.CHIP,
+                right - pinW - 4 - layoutW, y, layoutW, 16, NavButton.Style.CHIP,
                 () -> "Layout: " + Profiles.active(),
                 () -> false,
                 () -> {
@@ -420,17 +477,15 @@ public class SpaceMenuScreen extends Screen {
                     this.rebuildWidgets();
                 }));
 
-        // Next to the layout switcher rather than on a screen of its own,
-        // because the decision is made the moment you have finished arranging
-        // things for where you are - and a setting you have to go and find
-        // afterwards is one nobody finds.
+        // Next to the layout switcher: the decision is made the moment you have
+        // finished arranging things for where you are
         this.addRenderableWidget(new NavButton(
-                x + 110, y, 108, 20, NavButton.Style.CHIP,
+                right - pinW, y, pinW, 16, NavButton.Style.CHIP,
                 () -> {
                     String here = gg.spaceclient.util.CurrentServer.address();
                     String pinned = gg.spaceclient.config.HudServerProfiles.profileFor(here);
                     if (pinned == null) return "Pin here";
-                    return pinned.equals(Profiles.active()) ? "Pinned here" : "Pinned: " + pinned;
+                    return pinned.equals(Profiles.active()) ? "Pinned" : "Pin: " + pinned;
                 },
                 () -> gg.spaceclient.config.HudServerProfiles.profileFor(
                         gg.spaceclient.util.CurrentServer.address()) != null,
@@ -444,12 +499,6 @@ public class SpaceMenuScreen extends Screen {
                     }
                     this.rebuildWidgets();
                 }));
-
-        this.addRenderableWidget(new NavButton(
-                panelX() + panelW() - PAD - 96, y, 96, 20, NavButton.Style.CHIP,
-                () -> StreamerMode.isOn() ? "Streamer: on" : "Streamer",
-                StreamerMode::isOn,
-                () -> gg.spaceclient.compat.Screens.set(new StreamerScreen(this))));
     }
 
     /**
@@ -596,26 +645,32 @@ public class SpaceMenuScreen extends Screen {
         // One rounded plate with its own soft edge, rather than a rectangle
         // with four one-pixel borders. This is the shape the HUD plates and
         // every button use, and the menu was the last thing still drawing a box.
-        Glass.pill(graphics, x0, y0, panelW(), panelH(), Theme.PANEL, 14);
+        Glass.pill(graphics, x0, y0, panelW(), panelH(), Theme.PANEL, 12);
 
-        // The rail is a shade darker than the panel instead of a separate
-        // surface with a line down its edge: one plate reads as one window.
-        Glass.flat(graphics, x0 + 4, y0 + HEADER_H - 4, RAIL_W - 4,
-                panelH() - HEADER_H - FOOTER_H + 6, 0x30000000, 12);
+        // Hairlines under the header and over the footer: three bands, one window
+        graphics.fill(x0 + 1, y0 + HEADER_H, x1 - 1, y0 + HEADER_H + 1, 0x12FFFFFF);
+        graphics.fill(x0 + 1, y1 - FOOTER_H, x1 - 1, y1 - FOOTER_H + 1, 0x12FFFFFF);
+
+        boolean modules = "modules".equals(tab);
+        if (modules) {
+            // The rail: a line down its edge rather than a second plate
+            graphics.fill(x0 + RAIL_W + 2, y0 + HEADER_H + 1, x0 + RAIL_W + 3, y1 - FOOTER_H, 0x12FFFFFF);
+        }
 
         header(graphics, x0, y0, x1);
 
-        // The rail's divider, between the filters and the places they are not.
-        if (railDividerY > 0) {
-            graphics.fill(x0 + 16, railDividerY, x0 + RAIL_W - 16, railDividerY + 1, 0x22FFFFFF);
+        if (modules && railDividerY > 0) {
+            graphics.fill(x0 + 14, railDividerY, x0 + RAIL_W - 10, railDividerY + 1, 0x18FFFFFF);
         }
 
-        railMarker(graphics, x0, delta);
-        layoutCards(mouseX, mouseY);
+        if (modules) {
+            railMarker(graphics, x0, delta);
+            layoutCards(mouseX, mouseY);
+        }
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
-        if (cards.isEmpty()) {
+        if (modules && cards.isEmpty()) {
             String empty = query.isEmpty() ? "Nothing on this shelf" : "No module matches";
             graphics.text(this.font, empty, gridLeft(), gridTop() + 16, Theme.TEXT_DIM, false);
         }
@@ -625,10 +680,11 @@ public class SpaceMenuScreen extends Screen {
         // A card is clipped row by row, so it stops dead at the band's edge.
         // That is correct and it looks cut, so the last few rows are darkened
         // in steps and the cut becomes an edge the content passes under.
-        fadeEdge(graphics, gridTop(), 1);
-        fadeEdge(graphics, gridBottom(), -1);
-
-        scrollbar(graphics, x1);
+        if (modules) {
+            fadeEdge(graphics, gridTop(), 1);
+            fadeEdge(graphics, gridBottom(), -1);
+            scrollbar(graphics, x1);
+        }
         footer(graphics, x0, x1, y1, mouseX, mouseY);
 
         if (age < 1f && Minecraft.getInstance().level == null) {
@@ -643,18 +699,19 @@ public class SpaceMenuScreen extends Screen {
     }
 
     private void header(GuiGraphicsExtractor graphics, int x0, int y0, int x1) {
-        JupiterIcon.draw(graphics, x0 + 14, y0 + 13, 20);
-        graphics.text(this.font, "SPACE", x0 + 40, y0 + 13, Theme.TEXT, false);
-        graphics.text(this.font, "CLIENT", x0 + 40, y0 + 25, Theme.TEXT_DIM, false);
+        JupiterIcon.draw(graphics, x0 + 12, y0 + 12, 16);
+        graphics.text(this.font, "Space Client", x0 + 33, y0 + 16, Theme.TEXT, false);
+
+        if (!"modules".equals(tab)) return;
 
         // The search field's own frame, since the vanilla border is off.
         int searchX = x1 - PAD - SEARCH_W;
-        int searchY = y0 + 12;
-        Glass.flat(graphics, searchX, searchY, SEARCH_W, 22, Theme.CHIP, 11);
+        int searchY = y0 + 11;
+        Glass.flat(graphics, searchX, searchY, SEARCH_W, 18, Theme.CHIP, 9);
 
         // A magnifier, drawn small: a ring and a stroke off its corner.
-        int ringX = searchX + 12;
-        int ringY = searchY + 11;
+        int ringX = searchX + 11;
+        int ringY = searchY + 9;
         int glass = query.isEmpty() ? Theme.OFF : Theme.TEXT_DIM;
         graphics.fill(ringX - 3, ringY - 4, ringX + 2, ringY - 3, glass);
         graphics.fill(ringX - 3, ringY + 2, ringX + 2, ringY + 3, glass);
@@ -683,12 +740,12 @@ public class SpaceMenuScreen extends Screen {
         }
         if (index < 0) return;
 
-        float target = panelY() + HEADER_H + 6 + index * 22;
+        float target = panelY() + HEADER_H + 8 + index * 20 + (onlyEnabled ? 6 : 0);
         if (markShown < 0f) markShown = target;    // no slide on the first frame
         markShown = Ease.approach(markShown, target, 0.4f, delta);
 
         int top = Math.round(markShown) + 4;
-        graphics.fill(x0 + 8, top, x0 + 11, top + 12, Theme.accent());
+        graphics.fill(x0 + 8, top, x0 + 10, top + 10, Theme.accent());
     }
 
     /**
@@ -756,13 +813,13 @@ public class SpaceMenuScreen extends Screen {
         // which made both unreadable and made the buttons look broken.
         String hint = hoveredDescription(mouseX, mouseY);
         if (hint != null) {
-            graphics.text(font, ToggleRow.fit(font, hint, gridRight() - gridLeft()),
-                    gridLeft(), y1 - FOOTER_H - 13, Theme.TEXT_DIM, false);
+            graphics.text(font, ToggleRow.fit(font, hint, panelW() - 2 * PAD - 210),
+                    x0 + PAD, y1 - FOOTER_H + 10, Theme.TEXT_DIM, false);
         } else {
             String name = Minecraft.getInstance().getUser() != null
                     ? Minecraft.getInstance().getUser().getName() : "Player";
             String line = name + "  ·  v" + SpaceClient.VERSION;
-            graphics.text(font, line, gridLeft(), y1 - FOOTER_H - 13, Theme.OFF, false);
+            graphics.text(font, line, x0 + PAD, y1 - FOOTER_H + 10, Theme.OFF, false);
         }
     }
 

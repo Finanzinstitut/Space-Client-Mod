@@ -39,8 +39,8 @@ import java.util.function.Supplier;
 public class ModuleCard extends Button {
 
     /** The size a card wants. The grid gives it the width that actually fits. */
-    public static final int WIDTH = 168;
-    public static final int HEIGHT = 52;
+    public static final int WIDTH = 160;
+    public static final int HEIGHT = 40;
 
     private static final float HOVER_SPEED = 0.30f;
     private static final float STATE_SPEED = 0.22f;
@@ -117,7 +117,7 @@ public class ModuleCard extends Button {
     public boolean overGear() {
         return hasSettings
                 && lastMouseX >= getX() + width - 30
-                && lastMouseY >= getY() + height - 20;
+                && lastMouseY >= getY() + height - 14;
     }
 
     /** Pointed at, not tabbed to, like every other widget in this menu. */
@@ -185,21 +185,21 @@ public class ModuleCard extends Button {
         boolean locked = !unlocked.getAsBoolean();
 
         String name = ToggleRow.fit(font, label.get(), pillLeft - (x1 + 12) - 6);
-        text(graphics, font, name, x1 + 12, y1 + 11, locked
+        text(graphics, font, name, x1 + 12, y1 + 8, locked
                 ? fade(Theme.LOCKED, eased)
                 : fade(Ease.color(Theme.TEXT_DIM, Theme.TEXT, Math.max(hover, state)), eased));
         // Struck through in red: there, but not for this account
-        if (locked && y1 + 15 >= clipTop && y1 + 16 <= clipBottom) {
-            graphics.fill(x1 + 11, y1 + 15, x1 + 13 + font.width(name), y1 + 16, fade(Theme.LOCKED, eased));
+        if (locked && y1 + 12 >= clipTop && y1 + 13 <= clipBottom) {
+            graphics.fill(x1 + 11, y1 + 12, x1 + 13 + font.width(name), y1 + 13, fade(Theme.LOCKED, eased));
         }
 
         String detail = ToggleRow.fit(font, locked ? lockReason : description,
                 width - 24 - (hasSettings ? 22 : 0));
-        text(graphics, font, detail, x1 + 12, y1 + 25,
+        text(graphics, font, detail, x1 + 12, y1 + 22,
                 locked ? fade(Theme.LOCKED, eased * 0.85f) : fade(Theme.TEXT_DIM, eased * 0.85f));
 
         // The switch: a track that fills and a knob that slides across it.
-        int pillTop = y1 + 10;
+        int pillTop = y1 + 7;
         Glass.flat(graphics, pillLeft, pillTop, PILL_W, PILL_H,
                 fade(Ease.color(Theme.CHIP, Theme.accent(), state), eased), PILL_H / 2,
                 clipTop, clipBottom);
@@ -214,7 +214,7 @@ public class ModuleCard extends Button {
         // do before the click happens.
         if (hasSettings) {
             int dot = fade(overGear() ? Theme.accent() : Theme.OFF, eased);
-            int dotY = y2 - 13;
+            int dotY = y2 - 8;
             for (int i = 0; i < 3; i++) {
                 Glass.band(graphics, x2 - 26 + i * 6, dotY, x2 - 23 + i * 6, dotY + 2,
                         dot, clipTop, clipBottom);
