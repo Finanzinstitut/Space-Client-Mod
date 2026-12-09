@@ -170,15 +170,8 @@ public class ModuleCard extends Button {
         Glass.pill(graphics, x1, y1, width, height,
                 fade(plate, eased), 8, clipTop, clipBottom);
 
-        // A bar down the left edge marks what is on. It grows from the middle
-        // out, so switching a module on has a direction rather than simply
-        // being a different colour the next frame.
-        if (state > 0.01f) {
-            int barHeight = Math.round((height - 16) * Ease.inOutCubic(state));
-            int middle = (y1 + y2) / 2;
-            Glass.band(graphics, x1 + 3, middle - barHeight / 2, x1 + 5, middle + barHeight / 2,
-                    fade(Theme.accent(), eased), clipTop, clipBottom);
-        }
+        // What is on shows in the switch and the lighter plate; the bar that
+        // used to run down the left edge read as a white border
 
         int pillLeft = x2 - 12 - PILL_W;
 

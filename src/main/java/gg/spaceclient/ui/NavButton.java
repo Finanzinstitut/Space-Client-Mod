@@ -82,11 +82,6 @@ public class NavButton extends Button {
             int tint = pick > 0.02f ? Theme.SIDEBAR_PICK : Theme.CARD_HOVER;
             Glass.flat(graphics, x1, y1, width, height, tint, Math.min(9, height / 2));
         }
-        if (pick > 0.02f) {
-            int barHeight = Math.round((y2 - y1 - 10) * pick);
-            int mid = (y1 + y2) / 2;
-            graphics.fill(x1 + 3, mid - barHeight / 2, x1 + 5, mid + barHeight / 2, Theme.accent());
-        }
 
         graphics.text(font, text, x1 + 14, y1 + (height - 8) / 2,
                 pick > 0.5f ? Theme.TEXT : Theme.TEXT_DIM, false);

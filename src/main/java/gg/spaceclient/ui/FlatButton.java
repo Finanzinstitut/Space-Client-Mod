@@ -141,13 +141,7 @@ public class FlatButton extends Button {
         Glass.pill(graphics, x1, y1, this.width, this.height, background,
                 Math.min(10, this.height / 2));
 
-        // One short bar on the left for the active state. It is the only place
-        // the accent appears on a button, which is what keeps it meaning
-        // something.
-        if (on) {
-            int inset = Math.max(3, this.height / 4);
-            graphics.fill(x1 + 3, y1 + inset, x1 + 5, y2 - inset, Theme.accent());
-        }
+        // Active shows as the lighter plate alone; no bar along the left edge
 
         var font = Minecraft.getInstance().font;
         int textY = y1 + (this.height - font.lineHeight) / 2;

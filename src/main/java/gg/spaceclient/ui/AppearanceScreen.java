@@ -133,8 +133,7 @@ public class AppearanceScreen extends Screen {
         Glass.flat(graphics, px, py + 32, 24, 12, Theme.accent(), 6);
         Glass.flat(graphics, px + 13, py + 33, 10, 10, Theme.TEXT_ON_ACCENT, 5);
         Glass.flat(graphics, px + 34, py + 30, 70, 16, Theme.CHIP, 8);
-        graphics.fill(px + 40, py + 34, px + 42, py + 42, Theme.accent());
-        graphics.text(this.font, "Selected", px + 48, py + 34, Theme.TEXT, false);
+        graphics.text(this.font, "Selected", px + 46, py + 34, Theme.TEXT, false);
         Glass.flat(graphics, px, py + 56, 120, 3, Theme.CHIP, 1);
         Glass.flat(graphics, px, py + 56, 78, 3, Theme.accent(), 1);
     }

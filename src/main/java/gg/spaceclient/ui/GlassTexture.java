@@ -23,11 +23,9 @@ import java.util.Map;
  * two hundred item cells in the Drop Lock grid, was most of the frame.
  *
  * Here a shape is drawn once into a small image at the screen's own
- * resolution - a rounded rectangle with true anti-aliased corners, a soft
- * shadow, a sheen at the top and a bright rim where light catches the edge,
- * brightest at the top left and bottom right, the way glass refracts - and
- * then placed as nine pieces: four corners, four edges stretched along the
- * sides, and the middle stretched to fill. Nine draws for any size, and the
+ * resolution - a rounded rectangle with true anti-aliased corners and a soft
+ * shadow, flat on the surface (no sheen, no bright rim) - and then placed
+ * as nine pieces: four corners, four edges stretched along the sides, and the middle stretched to fill. Nine draws for any size, and the
  * image depends only on the radius, the tint and the GUI scale, so a whole
  * menu shares a handful.
  */
@@ -181,7 +179,6 @@ public final class GlassTexture {
         float half = radius + 0.5f;          // half the shape's side
         float centre = pad + half;
         float aa = 1f / scale;               // edge softness: one texel
-        float rimWidth = 1.15f / scale + 0.35f;
 
         for (int py = 0; py < size; py++) {
             for (int px = 0; px < size; px++) {
@@ -205,28 +202,9 @@ public final class GlassTexture {
                     float ba = a * cover;
                     float rr = tr, gg = tg, bb = tb;
 
-                    // Sheen: lighter toward the top, inside the top band only,
-                    // so it survives the middle being stretched
-                    float fromTop = uy + half;
-                    if (fromTop < radius + 0.5f) {
-                        float lift = 0.16f * (1f - fromTop / (radius + 0.5f));
-                        rr += (1 - rr) * lift; gg += (1 - gg) * lift; bb += (1 - bb) * lift;
-                    }
-
-                    // The rim: a hairline just inside the edge, bright where
-                    // the edge faces the light (top left) or its reflection
-                    // (bottom right), faint on the sides
-                    if (d > -rimWidth) {
-                        float nx = roundedBox(ux + 0.25f, uy, half, radius) - roundedBox(ux - 0.25f, uy, half, radius);
-                        float ny = roundedBox(ux, uy + 0.25f, half, radius) - roundedBox(ux, uy - 0.25f, half, radius);
-                        float len = (float) Math.sqrt(nx * nx + ny * ny);
-                        if (len > 0) { nx /= len; ny /= len; }
-                        float facing = -(nx * -0.55f + ny * -0.83f);   // light from the top left
-                        float bright = Math.abs(facing);
-                        float rim = (0.10f + 0.42f * bright * bright) * (1f - Math.max(0f, -d) / rimWidth);
-                        rr += (1 - rr) * rim; gg += (1 - gg) * rim; bb += (1 - bb) * rim;
-                        ba = Math.max(ba, Math.min(1f, a + rim * 0.9f) * cover);
-                    }
+                    // Flat: no sheen along the top and no bright rim. The
+                    // lit edge read as a white outline around every card and
+                    // button, which is the opposite of clean.
 
                     // Composite body over shadow
                     float oa = ba + ca * (1 - ba);
