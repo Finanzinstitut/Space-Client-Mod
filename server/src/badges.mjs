@@ -29,6 +29,7 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, uuid TEXT NOT NULL, name TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS users (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, version TEXT, registered INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS presence (uuid TEXT PRIMARY KEY, until INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tunnels (uuid TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS twitch (uuid TEXT PRIMARY KEY, device_code TEXT, access TEXT, refresh TEXT,
                                    user_id TEXT, login TEXT, updated INTEGER NOT NULL);
 `;
@@ -197,6 +198,24 @@ export function badges({ path, twitchClientId = "", fetchImpl = fetch, waits = H
 
   return {
     twitchReady: Boolean(twitchClientId),
+    /** Who a session token belongs to, for the world tunnel. */
+    identify(token) {
+      if (!token) return null;
+      return db.prepare("SELECT uuid, name FROM tokens WHERE token = ? AND expires > ?").get(token, Date.now()) || null;
+    },
+    /** The short code a player's hosted world is reached under; the same every time. */
+    tunnelCode(uuid) {
+      const row = db.prepare("SELECT code FROM tunnels WHERE uuid = ?").get(uuid);
+      if (row) return row.code;
+      const letters = "abcdefghjkmnpqrstuvwxyz23456789";
+      for (;;) {
+        const code = Array.from(randomBytes(6), (b) => letters[b % letters.length]).join("");
+        try {
+          db.prepare("INSERT INTO tunnels (uuid, code) VALUES (?, ?)").run(uuid, code);
+          return code;
+        } catch { /* taken, draw again */ }
+      }
+    },
     async fetch(request, path) {
       const method = request.method;
       if (path === "/np/session" && method === "POST") return session(request);

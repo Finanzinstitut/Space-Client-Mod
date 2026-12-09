@@ -124,6 +124,15 @@ touch "$ENV_FILE"
 get() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
 IMPORT_KEY=$(get IMPORT_KEY); [ -n "$IMPORT_KEY" ] || IMPORT_KEY=$(openssl rand -hex 32)
 TWITCH=${TWITCH_CLIENT_ID:-$(get TWITCH_CLIENT_ID)}
+
+# Hosted worlds: players connect here. 25565 lets friends type the address
+# without a port; if something else already uses it, the next free one.
+TUNNEL_PORT=${SPACE_TUNNEL_PORT:-$(get TUNNEL_PORT)}
+if [ -z "$TUNNEL_PORT" ]; then
+  for candidate in $(seq 25565 25580); do
+    if ! ss -ltnH "sport = :$candidate" 2>/dev/null | grep -q .; then TUNNEL_PORT=$candidate; break; fi
+  done
+fi
 cat > "$ENV_FILE" <<EOF
 PORT=$PORT
 DATA_DIR=$DATA
@@ -131,6 +140,8 @@ TLS_CERT=$CONF/tls/cert.pem
 TLS_KEY=$CONF/tls/key.pem
 IMPORT_KEY=$IMPORT_KEY
 TWITCH_CLIENT_ID=$TWITCH
+PUBLIC_HOST=$HOST
+TUNNEL_PORT=$TUNNEL_PORT
 NODE_ENV=production
 EOF
 chown root:spaceclient "$ENV_FILE"; chmod 640 "$ENV_FILE"
@@ -139,7 +150,7 @@ chown root:spaceclient "$ENV_FILE"; chmod 640 "$ENV_FILE"
 say "Dienst"
 cat > /etc/systemd/system/spaceclient-server.service <<EOF
 [Unit]
-Description=Space Client server (friends, badges, lyrics cache)
+Description=Space Client server (friends, badges, lyrics cache, hosted worlds)
 After=network-online.target
 Wants=network-online.target
 
@@ -186,13 +197,16 @@ systemctl restart spaceclient-server
 # ------------------------------------------------------------------ firewall
 # Oracle's images reject every port but 22 in iptables, on top of the cloud
 # firewall (the security list), which only the Oracle console can open.
-say "Firewall (Port $PORT)"
+say "Firewall (Ports $PORT und $TUNNEL_PORT)"
 if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
-  firewall-cmd --permanent --add-port=$PORT/tcp >/dev/null && firewall-cmd --reload >/dev/null
+  for p in $PORT $TUNNEL_PORT; do firewall-cmd --permanent --add-port=$p/tcp >/dev/null; done
+  firewall-cmd --reload >/dev/null
 elif command -v iptables >/dev/null 2>&1; then
-  if ! iptables -C INPUT -p tcp --dport $PORT -m state --state NEW -j ACCEPT 2>/dev/null; then
-    iptables -I INPUT 1 -p tcp --dport $PORT -m state --state NEW -j ACCEPT
-  fi
+  for p in $PORT $TUNNEL_PORT; do
+    if ! iptables -C INPUT -p tcp --dport $p -m state --state NEW -j ACCEPT 2>/dev/null; then
+      iptables -I INPUT 1 -p tcp --dport $p -m state --state NEW -j ACCEPT
+    fi
+  done
   if command -v netfilter-persistent >/dev/null 2>&1; then netfilter-persistent save >/dev/null 2>&1 || true
   elif [ -d /etc/iptables ]; then iptables-save > /etc/iptables/rules.v4
   fi
@@ -214,6 +228,7 @@ fi
 echo
 echo "================================================================"
 echo " Space Client server: https://$HOST:$PORT"
+echo " Gehostete Welten:    <code>.$HOST$([ "$TUNNEL_PORT" = 25565 ] || echo ":$TUNNEL_PORT")"
 echo "================================================================"
 if [ $tls_ok = 0 ]; then
   warn "Kein Zertifikat fuer $HOST gefunden. Der Dienst laeuft, aber das Spiel"
@@ -224,8 +239,9 @@ echo
 echo " Noch zwei Dinge, die nur du machen kannst:"
 echo
 echo " 1) Oracle-Konsole: Networking -> Virtual Cloud Networks -> dein Netz"
-echo "    -> Security Lists -> Default -> Add Ingress Rule:"
+echo "    -> Security Lists -> Default -> Add Ingress Rule (je eine, falls noch nicht da):"
 echo "    Source CIDR 0.0.0.0/0, IP Protocol TCP, Destination Port $PORT"
+echo "    Source CIDR 0.0.0.0/0, IP Protocol TCP, Destination Port $TUNNEL_PORT  (gehostete Welten)"
 echo
 echo " 2) Freunde-Daten von Cloudflare holen (einmal): auf GitHub unter"
 echo "    Space-Client-Mod -> Settings -> Secrets and variables -> Actions"

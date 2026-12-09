@@ -5,15 +5,17 @@
  *   /badges/...    badge roster, presence, Twitch (what spaceclient-badges did)
  *   /proxy/...     lyrics and covers, cached (LRCLIB, NetEase, Deezer, iTunes)
  *   /health        is it up
+ *   /tunnel/...    hosted worlds without a router (HTTP upgrade; players on TUNNEL_PORT)
  *   /admin/import-friends   one-time move of the Cloudflare D1 data (needs IMPORT_KEY)
  *
  * Settings come from the environment (install.sh writes them to
  * /etc/spaceclient-server.env):
  *   PORT (8443), DATA_DIR (/var/lib/spaceclient-server),
  *   TLS_CERT + TLS_KEY (HTTPS; without them plain HTTP, for a proxy in front),
- *   IMPORT_KEY, TWITCH_CLIENT_ID.
+ *   IMPORT_KEY, TWITCH_CLIENT_ID,
+ *   PUBLIC_HOST (92-5-178-223.sslip.io), TUNNEL_PORT (25565).
  */
-import { createServer as createHttp } from "node:http";
+import { createServer as createHttp, ServerResponse } from "node:http";
 import { createServer as createHttps } from "node:https";
 import { readFileSync, mkdirSync, watchFile } from "node:fs";
 import { timingSafeEqual } from "node:crypto";
@@ -24,6 +26,7 @@ import friendsWorker from "../../worker/friends/src/index.js";
 import { openD1 } from "./d1.mjs";
 import { badges } from "./badges.mjs";
 import { proxy } from "./proxy.mjs";
+import { tunnels } from "./tunnel.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const VERSION = "1.0.0";
@@ -42,6 +45,12 @@ export function createApp(options = {}) {
   });
   const cache = proxy({ path: join(dataDir, "cache.db"), fetchImpl: options.fetchImpl });
   const importKey = options.importKey ?? process.env.IMPORT_KEY ?? "";
+  const tunnel = tunnels({
+    identify: (token) => badge.identify(token),
+    codeFor: (uuid) => badge.tunnelCode(uuid),
+    publicHost: options.publicHost || process.env.PUBLIC_HOST || "92-5-178-223.sslip.io",
+    publicPort: Number(options.tunnelPort || process.env.TUNNEL_PORT || 25565),
+  });
   const started = Date.now();
 
   async function handle(request, client) {
@@ -51,7 +60,7 @@ export function createApp(options = {}) {
     if (path === "/" || path === "/health") {
       return Response.json({
         ok: true, service: "spaceclient-server", version: VERSION, twitch: badge.twitchReady,
-        uptime: Math.round((Date.now() - started) / 1000), cache: cache.stats,
+        uptime: Math.round((Date.now() - started) / 1000), cache: cache.stats, worlds: tunnel.stats(),
       });
     }
     if (path === "/friends" || path.startsWith("/friends/")) {
@@ -75,7 +84,7 @@ export function createApp(options = {}) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  return { handle, friendsDb };
+  return { handle, friendsDb, tunnel };
 }
 
 function sameSecret(a, b) {
@@ -113,6 +122,26 @@ export function nodeHandler(app) {
   };
 }
 
+/**
+ * Upgrade requests: the world tunnel's own, and everything else answered as an
+ * ordinary request. Java's HTTP client asks for an "h2c" upgrade on plain HTTP,
+ * and once an upgrade listener exists Node hands those here instead of to the
+ * request handler.
+ */
+export function upgradeHandler(app, handler) {
+  return (request, socket, head) => {
+    if ((request.headers.upgrade || "").toLowerCase() === "spaceclient-tunnel") {
+      return app.tunnel.upgrade(request, socket, head);
+    }
+    if (head && head.length) socket.unshift(head);
+    const response = new ServerResponse(request);
+    response.shouldKeepAlive = false;
+    response.assignSocket(socket);
+    response.on("finish", () => socket.end());
+    handler(request, response);
+  };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const app = createApp();
   const port = Number(process.env.PORT || 8443);
@@ -133,6 +162,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     server = createHttp(handler);
   }
+  server.on("upgrade", upgradeHandler(app, handler));
+  app.tunnel.listen(undefined, () => console.log(`hosted worlds on port ${process.env.TUNNEL_PORT || 25565}`));
   server.keepAliveTimeout = 65_000;
   server.requestTimeout = 60_000;
   server.listen(port, () => console.log(`spaceclient-server ${VERSION} on ${cert ? "https" : "http"}://0.0.0.0:${port}`));

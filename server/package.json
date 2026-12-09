@@ -6,6 +6,6 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node src/main.mjs",
-    "test": "node --test test/server.test.mjs"
+    "test": "node --test test/server.test.mjs test/tunnel.test.mjs"
   }
 }

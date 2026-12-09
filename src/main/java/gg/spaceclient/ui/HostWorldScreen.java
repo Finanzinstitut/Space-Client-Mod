@@ -24,6 +24,8 @@ public class HostWorldScreen extends Screen {
         this.parent = parent;
     }
 
+    private boolean copied = false;
+
     private int panelLeft() { return (this.width - PANEL_W) / 2; }
 
     @Override
@@ -76,6 +78,19 @@ public class HostWorldScreen extends Screen {
                     () -> false,
                     () -> Screens.open(new HostPlayersScreen(this)))
                     .asAction());
+
+            if (!WorldHost.address().isEmpty()) {
+                y += 30;
+                this.addRenderableWidget(new FlatButton(
+                        left, y, PANEL_W, 24,
+                        () -> copied ? "Copied!" : "Copy address",
+                        () -> copied,
+                        () -> {
+                            net.minecraft.client.Minecraft.getInstance().keyboardHandler
+                                    .setClipboard(WorldHost.address());
+                            copied = true;
+                        }).asAction());
+            }
         }
 
         this.addRenderableWidget(new FlatButton(
@@ -95,7 +110,7 @@ public class HostWorldScreen extends Screen {
 
         JupiterIcon.draw(graphics, left, 34, 24);
         graphics.text(this.font, "HOST WORLD", left + 34, 38, Theme.CYAN, false);
-        graphics.text(this.font, "Open this world to friends",
+        graphics.text(this.font, "Open this world to friends - no router setup",
                 left + 34, 50, Theme.TEXT_DIM, false);
         graphics.fill(left, 74, left + PANEL_W, 75, Theme.BORDER);
 
