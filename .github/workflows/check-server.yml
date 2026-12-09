@@ -1,0 +1,44 @@
+# Prueft den eigenen Server von aussen: Health auf dem HTTPS-Port und den
+# Port fuer gehostete Welten (eine Welt, die es nicht gibt, muss mit
+# "nicht online" in der Serverliste antworten). Aendert nichts.
+name: Check own server
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        default: "92-5-178-223.sslip.io"
+      https_port:
+        default: "9443"
+      world_port:
+        default: "25566"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Health
+        run: curl -fsS --max-time 20 "https://${{ inputs.host }}:${{ inputs.https_port }}/health"
+      - name: Port fuer gehostete Welten
+        env:
+          HOST: ${{ inputs.host }}
+          PORT: ${{ inputs.world_port }}
+        run: |
+          cat > ping.mjs <<'JS'
+          import net from "node:net";
+          const { HOST, PORT } = process.env;
+          const varInt = (v) => { const o = []; v >>>= 0; do { let b = v & 127; v >>>= 7; if (v) b |= 128; o.push(b); } while (v); return Buffer.from(o); };
+          const str = (s) => { const b = Buffer.from(s); return Buffer.concat([varInt(b.length), b]); };
+          const pkt = (id, body) => { const i = Buffer.concat([varInt(id), body]); return Buffer.concat([varInt(i.length), i]); };
+          const p = Buffer.alloc(2); p.writeUInt16BE(Number(PORT));
+          const s = net.connect(Number(PORT), HOST, () => s.write(Buffer.concat([
+            pkt(0, Buffer.concat([varInt(775), str("check0." + HOST), p, varInt(1)])), pkt(0, Buffer.alloc(0))])));
+          let got = "";
+          s.on("data", (c) => { got += c.toString(); if (got.includes("nicht online")) { console.log("OK:", got.slice(got.indexOf("{"))); process.exit(0); } });
+          s.setTimeout(15000, () => { console.log("Timeout - Port nicht erreichbar"); process.exit(1); });
+          s.on("error", (e) => { console.log("Fehler:", e.message); process.exit(1); });
+          JS
+          node ping.mjs
