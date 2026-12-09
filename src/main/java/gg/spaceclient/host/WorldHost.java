@@ -16,7 +16,8 @@ import java.util.concurrent.CompletableFuture;
  *
  * Minecraft already does the hard part: publishServer starts listening on a
  * port and handles logins. The only thing missing for someone outside the house
- * is a route through the router, which is what Upnp does.
+ * is a route in: Tunnel, through Space Client's server, which needs nothing
+ * from the router; Upnp when that server cannot be reached.
  *
  * MultiplayerScope has exactly two values on this version, OFF and LAN. There
  * is no "public" setting, and none is needed - LAN only controls whether the
@@ -33,6 +34,7 @@ public final class WorldHost {
 
     private static volatile int port = 0;
     private static volatile boolean mapped = false;
+    private static volatile boolean tunneled = false;
     private static volatile boolean working = false;
 
     /**
@@ -121,6 +123,22 @@ public final class WorldHost {
         int opened = port;
         CompletableFuture.runAsync(() -> {
             try {
+                // First through Space Client's server: nothing to set up in
+                // the router, and the address is the same every time
+                try {
+                    String via = Tunnel.open(opened,
+                            changed -> { address = changed; status = "hosting at " + changed; },
+                            lost -> { status = "tunnel lost: " + lost; say("§c" + lost); });
+                    tunneled = true;
+                    address = via;
+                    status = "hosting at " + via;
+                    say("§7Friends can join at §a" + via + " §8(Multiplayer -> Direct Connection)");
+                    say("§8Through the Space Client server - no router settings needed.");
+                    return;
+                } catch (Throwable t) {
+                    SpaceClient.LOGGER.info("World tunnel not available ({}), trying the router", t.getMessage());
+                }
+
                 String external = Upnp.map(opened);
 
                 if (external.isEmpty()) {
@@ -129,8 +147,8 @@ public final class WorldHost {
                     status = Upnp.reason();
 
                     say("§7Only reachable on your local network. §f" + Upnp.reason());
-                    say("§7Check that UPnP is enabled in your router, or forward "
-                            + "port §f" + opened + "§7 by hand. Tailscale also works.");
+                    say("§7The Space Client server could not be reached either, so the "
+                            + "world is not reachable from outside right now.");
                     return;
                 }
 
@@ -147,6 +165,19 @@ public final class WorldHost {
                 working = false;
             }
         });
+    }
+
+    /**
+     * Each tick: a world left without "Close world" (quit to title) takes the
+     * tunnel down with it, so its address stops leading anywhere.
+     */
+    public static void tick() {
+        if (tunneled && !isHosting()) {
+            Tunnel.close();
+            tunneled = false;
+            address = "";
+            status = "not hosting";
+        }
     }
 
     /** Closes the world again and takes the port mapping down. */
@@ -169,6 +200,8 @@ public final class WorldHost {
             SpaceClient.LOGGER.warn("unpublishServer failed: {}", t.getMessage());
         }
 
+        if (tunneled) Tunnel.close();
+        tunneled = false;
         address = "";
         mapped = false;
         status = "not hosting";

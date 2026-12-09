@@ -6,6 +6,7 @@ Alles Web-Zeug von Space Client auf einem eigenen Server (Oracle, 92.5.178.223):
 |---|---|---|
 | `/friends/...` | Freunde, Anfragen, Nachrichten, Gruppen, Songs der Freunde | Cloudflare-Worker `spaceclient-friends` (Code unverändert übernommen) |
 | `/badges/...` | Badge über dem Namen, „spielt gerade“, Twitch-Follower | Cloudflare-Worker `spaceclient-badges` |
+| `/tunnel/...` + Port 25565 | **Welt hosten ohne Router**: das Spiel verbindet sich nach draußen hierher, Freunde joinen über `<code>.92-5-178-223.sslip.io` | UPnP / Portfreigabe im Router |
 | `/proxy/...` | Lyrics (LRCLIB, NetEase) und Cover (Deezer, iTunes), **zwischengespeichert** | direkt bei den Seiten |
 
 Ein Song, den irgendwer schon einmal gehört hat, kommt danach in Millisekunden
@@ -35,6 +36,13 @@ Server-Firewall und zeigt am Ende zwei Dinge, die nur du machen kannst:
    server → Run workflow*.
 
 Nochmal ausführen = Update, die Daten bleiben.
+
+**Welt hosten:** Pausemenü → Host World. Die Mod öffnet die Welt und meldet sie
+beim Server an; die Adresse (immer dieselbe pro Account) steht im Chat und lässt
+sich im Host-Menü kopieren. Freunde: Multiplayer → Direkt verbinden → Adresse,
+mit ganz normalem Minecraft. Die Mojang-Anmeldung und Verschlüsselung laufen
+zwischen Freund und deiner Welt; der Server reicht nur Bytes durch. Ist der
+Server nicht erreichbar, versucht die Mod wie früher UPnP.
 
 Twitch braucht eine eigene Twitch-App (dev.twitch.tv → Console → Register
 Application, Kategorie „Game Integration“, Client-Typ „Public“). Dann:
