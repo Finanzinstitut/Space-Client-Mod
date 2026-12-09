@@ -168,12 +168,14 @@ public abstract class HudModule extends Module {
                 // a short element comes out as a capsule and a tall one keeps a
                 // sane corner; darker and more opaque than the old plate, with
                 // the edge falling off into the world instead of stopping dead.
-                int padding = 5;
-                int plateW = measuredWidth() + padding * 2;
-                int plateH = measuredHeight() + padding * 2;
+                // Tight to the text: stacked elements sit a line apart, and a
+                // plate taller than that put every one on top of the next
+                int padX = 4, padY = 2;
+                int plateW = measuredWidth() + padX * 2;
+                int plateH = measuredHeight() + padY * 2;
 
                 gg.spaceclient.ui.Glass.plate(graphics,
-                        drawX - padding, drawY - padding, plateW, plateH,
+                        drawX - padX, drawY - padY, plateW, plateH,
                         plateColour(), plateRadius(plateH));
             }
             render(graphics, drawX, drawY);

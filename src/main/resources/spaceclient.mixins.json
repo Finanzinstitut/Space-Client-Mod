@@ -37,7 +37,9 @@
     "HudAccessor",
     "GameModeUseMixin",
     "DropLockDropMixin",
-    "DropLockSlotMixin"
+    "DropLockSlotMixin",
+    "ScreenScaleMixin",
+    "MouseScaleMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -120,8 +120,8 @@ public class CreditsScreen extends Screen {
         Backdrop.draw(graphics, this.width, this.height);
 
         int left = panelLeft();
-        graphics.fill(left - 18, 20, left + PANEL_W + 18, this.height - 20, Theme.PANEL);
-        graphics.fill(left - 18, 20, left + PANEL_W + 18, 21, Theme.BORDER);
+        // The same rounded plate as the client menu, not a box with a rule on top
+        Glass.pill(graphics, left - 18, 20, PANEL_W + 36, this.height - 40, Theme.PANEL, 12);
 
         JupiterIcon.draw(graphics, left, 34, 24);
         graphics.text(this.font, "CREDITS", left + 32, 36, Theme.CYAN, false);

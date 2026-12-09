@@ -44,6 +44,9 @@ public class AppearanceScreen extends Screen {
         };
     }
 
+    /** Where the wheel sits, so the preview can stand beside it. */
+    private int wheelY = 0;
+
     @Override
     protected void init() {
         ClientSettings settings = SpaceClient.getSettings();
@@ -88,6 +91,7 @@ public class AppearanceScreen extends Screen {
         y += ROW_H + GAP + 4;
 
         // The accent is picked on a wheel; a hex field would mean typing.
+        wheelY = y;
         this.addRenderableWidget(new ColorWheel(
                 left, y, 96, settings.accentSetting(),
                 () -> SpaceClient.getConfigManager().save()
@@ -109,8 +113,8 @@ public class AppearanceScreen extends Screen {
 
         int left = panelLeft();
 
-        graphics.fill(left - 18, 20, left + PANEL_W + 18, this.height - 20, Theme.PANEL);
-        graphics.fill(left - 18, 20, left + PANEL_W + 18, 21, Theme.BORDER);
+        // The same rounded plate as the client menu, not a box with a rule on top
+        Glass.pill(graphics, left - 18, 20, PANEL_W + 36, this.height - 40, Theme.PANEL, 12);
 
         JupiterIcon.draw(graphics, left, 34, 24);
         graphics.text(this.font, "APPEARANCE", left + 34, 38, Theme.CYAN, false);
@@ -120,11 +124,19 @@ public class AppearanceScreen extends Screen {
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
-        // Live preview swatch of the current accent
-        int swatchY = this.height - 60;
-        graphics.text(this.font, "Preview", left, swatchY - 12, Theme.TEXT_DIM, false);
-        graphics.fill(left, swatchY, left + PANEL_W, swatchY + 18, Theme.accentDim());
-        graphics.fill(left, swatchY, left + 3, swatchY + 18, Theme.accent());
+        // The accent as it will look, beside the wheel: a switched-on toggle
+        // and a selected chip, the two places it shows most
+        int px = left + 140;
+        int py = wheelY + 6;
+        graphics.text(this.font, "Accent", px, py, Theme.TEXT, false);
+        graphics.text(this.font, "Used for switches, marks and bars", px, py + 12, Theme.TEXT_DIM, false);
+        Glass.flat(graphics, px, py + 32, 24, 12, Theme.accent(), 6);
+        Glass.flat(graphics, px + 13, py + 33, 10, 10, Theme.TEXT_ON_ACCENT, 5);
+        Glass.flat(graphics, px + 34, py + 30, 70, 16, Theme.CHIP, 8);
+        graphics.fill(px + 40, py + 34, px + 42, py + 42, Theme.accent());
+        graphics.text(this.font, "Selected", px + 48, py + 34, Theme.TEXT, false);
+        Glass.flat(graphics, px, py + 56, 120, 3, Theme.CHIP, 1);
+        Glass.flat(graphics, px, py + 56, 78, 3, Theme.accent(), 1);
     }
 
     @Override
