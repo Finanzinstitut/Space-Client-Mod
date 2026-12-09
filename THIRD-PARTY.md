@@ -90,7 +90,7 @@ copied; the implementation is entirely Space Client's own.
 - https://github.com/Finanzinstitut/Mine-OS
 
 **The MineOS jar ships inside the Fabric jar for 26.3**, unchanged
-(`bundled/mineos/mineos-1.0.0.jar`, the prebuilt `dist/` jar of Mine-OS
-1.0.0, SHA-256 `44b9fe34…200b5e`), nested with Fabric's Jar-in-Jar. Fabric
+(`bundled/mineos/`, the newest prebuilt `dist/` jar of Mine-OS, kept current
+by the "Sync MineOS" workflow), nested with Fabric's Jar-in-Jar. Fabric
 loads it only if its own requirements are met (Fabric Loader 0.20.1+);
 otherwise the game starts without it and `compat/MineOS` says so in chat.
