@@ -744,8 +744,9 @@ public class SpaceMenuScreen extends Screen {
         if (markShown < 0f) markShown = target;    // no slide on the first frame
         markShown = Ease.approach(markShown, target, 0.4f, delta);
 
-        int top = Math.round(markShown) + 4;
-        graphics.fill(x0 + 8, top, x0 + 10, top + 10, Theme.accent());
+        // A soft highlight that slides between entries, instead of a white bar
+        int top = Math.round(markShown);
+        Glass.flat(graphics, x0 + 8, top, RAIL_W - 12, 18, 0x14FFFFFF, 9);
     }
 
     /**
