@@ -83,14 +83,3 @@ connected to Mojang Studios or Microsoft.
 ## Main menu layout — Chill Client
 The shape of the opening sequence was taken from screenshots. No code was
 copied; the implementation is entirely Space Client's own.
-
-## MineOS — Finanzinstitut/Mine-OS
-- Licence: MIT (see `bundled/mineos/LICENSE-MineOS.txt`, also in the jar as `LICENSE-MineOS.txt`)
-- Copyright (c) 2026 MineOS contributors
-- https://github.com/Finanzinstitut/Mine-OS
-
-**The MineOS jar ships inside the Fabric jar for 26.3**, unchanged
-(`bundled/mineos/`, the newest prebuilt `dist/` jar of Mine-OS, kept current
-by the "Sync MineOS" workflow), nested with Fabric's Jar-in-Jar. Fabric
-loads it only if its own requirements are met (Fabric Loader 0.20.1+);
-otherwise the game starts without it and `compat/MineOS` says so in chat.
