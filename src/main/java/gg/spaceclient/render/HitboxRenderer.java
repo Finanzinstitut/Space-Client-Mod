@@ -90,6 +90,20 @@ public final class HitboxRenderer {
             if (entity instanceof net.minecraft.world.entity.player.Player player
                     && player.isSpectator()) continue;
 
+            // Helpers that are not things you can hit: text, item and block
+            // displays, markers and interaction areas. Servers place them
+            // everywhere for name tags, holograms and clickable menus - also
+            // on and around the player, where their boxes showed up as "your
+            // own" box and as a patch over the screen.
+            if (entity instanceof net.minecraft.world.entity.Display
+                    || entity instanceof net.minecraft.world.entity.Marker
+                    || entity instanceof net.minecraft.world.entity.Interaction) continue;
+
+            // Anything riding on you - a server's nametag stand, a hologram -
+            // is at your own head: drawn, it looked like your own box although
+            // "Yourself" was off
+            if (entity != mc.player && mc.player.hasIndirectPassenger(entity)) continue;
+
             // Anything else the game has hidden stays hidden unless asked
             boolean invisible = entity.isInvisible();
             if (invisible && !module.showInvisible()) continue;
@@ -107,6 +121,12 @@ public final class HitboxRenderer {
             // twenty times a second - which is what the boxes were doing.
             AABB box = interpolated(entity, partialTick)
                     .move(-camera.x, -camera.y, -camera.z);
+
+            // The camera is at the origin. A box around it or right next to it
+            // - your own in first person, the horse you ride, anything at your
+            // head - has an edge at the lens, and that edge filled the screen
+            // as a big patch when looking up
+            if (box.distanceToSqr(Vec3.ZERO) < 0.5 * 0.5) continue;
             int argb = module.colorFor(category);
             int width = module.widthFor(category);
             boolean arrow = module.arrowFor(category);
