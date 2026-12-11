@@ -164,10 +164,6 @@ public class SpaceClient {
         // is attached.
         gg.spaceclient.net.Handshake.register();
 
-        // The phone OS nested in the 26.3 Fabric jar: a word in chat if it
-        // could not start
-        gg.spaceclient.compat.MineOS.init();
-
         // Space Client's own server for friends, badges and the lyrics cache:
         // a first look, so nothing waits on it if it is down
         gg.spaceclient.net.Backend.check();

@@ -4,7 +4,5 @@
   "key.spaceclient.clip": "Save clip",
   "key.spaceclient.middleclick": "Middle mouse button (Mouse Tracker)",
   "key.categories.spaceclient.main": "Space Client",
-  "key.spaceclient.droplock": "Toggle Drop Lock",
-  "spaceclient.mineos.missing": "MineOS (the phone, key P) did not start: it needs Fabric Loader 0.20.1 or newer. Pick a newer loader in the instance settings.",
-  "spaceclient.mineos.shadowed": "An older MineOS in your mods folder is used instead of the newest one built into Space Client. The launcher sets it aside on the next start - or remove it yourself."
+  "key.spaceclient.droplock": "Toggle Drop Lock"
 }

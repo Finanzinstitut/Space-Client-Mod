@@ -4,7 +4,5 @@
   "key.spaceclient.clip": "Clip speichern",
   "key.spaceclient.middleclick": "Mittlere Maustaste (Mouse Tracker)",
   "key.categories.spaceclient.main": "Space Client",
-  "key.spaceclient.droplock": "Drop Lock umschalten",
-  "spaceclient.mineos.missing": "MineOS (das Handy, Taste P) wurde nicht gestartet: es braucht Fabric Loader 0.20.1 oder neuer. Wähle in den Instanz-Einstellungen einen neueren Loader.",
-  "spaceclient.mineos.shadowed": "Eine ältere MineOS im mods-Ordner wird statt der neuesten, in Space Client eingebauten benutzt. Der Launcher legt sie beim nächsten Start beiseite - oder entferne sie selbst."
+  "key.spaceclient.droplock": "Drop Lock umschalten"
 }
