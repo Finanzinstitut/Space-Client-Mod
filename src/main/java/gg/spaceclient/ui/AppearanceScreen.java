@@ -61,7 +61,7 @@ public class AppearanceScreen extends Screen {
                     settings.cycleBackground();
                     SpaceClient.getConfigManager().save();
                 }
-        ));
+        ).asAction());
         y += ROW_H + GAP;
 
         // Light or dark: the menus' palette, the same choice the launcher has
@@ -73,7 +73,7 @@ public class AppearanceScreen extends Screen {
                     settings.toggleUiTheme();
                     SpaceClient.getConfigManager().save();
                 }
-        ));
+        ).asAction());
         y += ROW_H + GAP;
 
         // Opens a screen rather than cycling in place like the background does.

@@ -110,6 +110,7 @@ public class DropLockScreen extends Screen {
         // Borderless, on a glass field the screen draws (see extractRenderState)
         search = new EditBox(this.font, left + 12, 76, 204, 12, Component.literal("Search"));
         search.setBordered(false);
+        search.setTextColor(Theme.TEXT);
         search.setHint(Component.literal("Search items..."));
         search.setValue(typed);
         search.setResponder(text -> {
@@ -201,7 +202,7 @@ public class DropLockScreen extends Screen {
         graphics.text(this.font, "Click the items you never want to drop by accident",
                 left + 32, 52, Theme.TEXT_DIM, false);
         graphics.fill(left, 96, left + PANEL_W, 97, Theme.BORDER);
-        Glass.flat(graphics, left + 4, 70, 220, 20, Theme.ink(0x30), 10);
+        Glass.flat(graphics, left + 4, 70, 220, 20, Theme.CHIP, 10);
 
         // Cells with no item behind them are not drawn at all
         var children = this.children();
@@ -221,7 +222,7 @@ public class DropLockScreen extends Screen {
             int cols = columns();
             int usedRows = Math.min(rows(), (shown.size() - scrollRow * cols + cols - 1) / cols);
             Glass.flat(graphics, gx - 4, gy - 4, cols * CELL + 8, Math.max(1, usedRows) * CELL + 8,
-                    0x66101014, 12);
+                    Theme.CARD, 12);
         }
         for (int i = 0; i < cells.size(); i++) {
             Entry e = entryAt(i);

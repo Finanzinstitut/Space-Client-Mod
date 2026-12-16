@@ -96,8 +96,8 @@ public class ServerRow extends Button {
         int x2 = x1 + this.width;
         int y2 = y1 + this.height;
 
-        int plate = Ease.color(0x40100D2A, 0x88221C58, Math.max(hover, pick * 0.8f));
-        plate = Ease.color(plate, 0xF02B2464, lift);
+        int plate = Ease.color(Theme.CARD, Theme.CARD_HOVER, Math.max(hover, pick * 0.8f));
+        plate = Ease.color(plate, Theme.accentDim(), lift);
         Glass.panel(graphics, x1, y1, this.width, this.height,
                 MenuIcon.scaleAlpha(plate, alpha), 6);
 
@@ -143,7 +143,7 @@ public class ServerRow extends Button {
         if (!row.motd().isEmpty() && this.height > 46) {
             graphics.text(font, clip(font, row.motd(), room),
                     textX, y1 + 7 + (font.lineHeight + 2) * 2,
-                    MenuIcon.scaleAlpha(0xFF7E79AC, alpha), false);
+                    MenuIcon.scaleAlpha(Theme.TEXT_DIM, alpha), false);
         }
 
         drawPing(graphics, x2 - 62, y1 + 10, row, alpha);
@@ -171,9 +171,9 @@ public class ServerRow extends Button {
                 : ping < 350 ? 2
                 : 1;
 
-        int good = 0xFF6ADF8F;
-        int fair = 0xFFE8C46A;
-        int poor = 0xFFE86A6A;
+        int good = Theme.OK;
+        int fair = Theme.WARN;
+        int poor = Theme.LOCKED;
         int colour = lit >= 4 ? good : lit >= 2 ? fair : poor;
 
         for (int i = 0; i < 5; i++) {
@@ -182,7 +182,7 @@ public class ServerRow extends Button {
             int barY = y + 11 - barHeight;
             int shade = i < lit
                     ? MenuIcon.scaleAlpha(colour, alpha)
-                    : MenuIcon.scaleAlpha(0xFF332E55, alpha);
+                    : MenuIcon.scaleAlpha(Theme.TRACK, alpha);
             graphics.fill(barX, barY, barX + 4, y + 11, shade);
         }
     }

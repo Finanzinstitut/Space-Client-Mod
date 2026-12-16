@@ -364,7 +364,7 @@ public class CosmeticsScreen extends Screen {
     }
 
     private int statusColor() {
-        if (!CosmeticaBridge.installed() || CosmeticaBridge.note() != null) return 0xFFFF8A7A;
+        if (!CosmeticaBridge.installed() || CosmeticaBridge.note() != null) return Theme.LOCKED;
         return CosmeticaBridge.authenticated() ? Theme.CYAN : Theme.TEXT_DIM;
     }
 

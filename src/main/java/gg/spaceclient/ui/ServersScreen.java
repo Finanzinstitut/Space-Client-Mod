@@ -1342,7 +1342,7 @@ public class ServersScreen extends Screen {
                             : "");
         graphics.text(this.font, hint,
                 (this.width - this.font.width(hint)) / 2, 56,
-                shouting || failure != null ? 0xFFE8C46A : 0xFFB9B4DC, false);
+                shouting || failure != null ? Theme.WARN : Theme.TEXT_DIM, false);
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }

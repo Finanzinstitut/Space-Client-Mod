@@ -121,7 +121,7 @@ public class HostWorldScreen extends Screen {
         if (WorldHost.allowsOffline()) {
             graphics.text(this.font,
                     "Anyone who can reach the world may pick any name.",
-                    left, 190, 0xFFFFC65C, false);
+                    left, 190, Theme.WARN, false);
         }
 
         int y = this.height - 96;

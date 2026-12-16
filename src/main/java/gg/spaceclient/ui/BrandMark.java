@@ -13,18 +13,16 @@ public final class BrandMark {
         // A violet wash over the lower half, so the square reads as a gradient
         Glass.flat(graphics, x, y + size / 2, size, size - size / 2, 0x557C3AED, Math.max(3, size / 3));
 
+        // The spark: a four-pointed star with concave sides, row by row
         int cx = x + size / 2;
         int cy = y + size / 2;
         int arm = Math.max(3, size * 3 / 10);
-        // The spark: two tapering strokes crossing in the middle
-        for (int i = 0; i <= arm; i++) {
-            int half = i < arm / 3 ? 1 : 0;
-            graphics.fill(cx - half, cy - arm + i, cx + 1 + half, cy - arm + i + 1, 0xFFFFFFFF);
-            graphics.fill(cx - half, cy + arm - i, cx + 1 + half, cy + arm - i + 1, 0xFFFFFFFF);
-            graphics.fill(cx - arm + i, cy - half, cx - arm + i + 1, cy + 1 + half, 0xFFFFFFFF);
-            graphics.fill(cx + arm - i, cy - half, cx + arm - i + 1, cy + 1 + half, 0xFFFFFFFF);
+        for (int dy = -arm; dy <= arm; dy++) {
+            float t = 1f - Math.abs(dy) / (float) arm;
+            int half = Math.round(arm * t * t * t);
+            if (dy == 0) half = arm;
+            graphics.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, 0xFFFFFFFF);
         }
-        graphics.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFFFFFF);
     }
 
     private BrandMark() {}

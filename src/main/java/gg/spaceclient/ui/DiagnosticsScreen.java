@@ -104,7 +104,7 @@ public class DiagnosticsScreen extends Screen {
 
         for (Diagnostics.Check check : checks) {
             String mark = check.ok() ? "OK" : "--";
-            int color = check.ok() ? 0xFF4ADE80 : 0xFFFF6B81;
+            int color = check.ok() ? Theme.OK : Theme.LOCKED;
 
             if (visible(y)) {
                 graphics.text(this.font, mark, left, y, color, false);

@@ -232,7 +232,7 @@ public class FriendChatScreen extends Screen {
             while (shown.length() > 4 && this.font.width(shown) > PANEL_W) {
                 shown = shown.substring(0, shown.length() - 4) + "..";
             }
-            graphics.text(this.font, shown, left, inputY() + INPUT_H + 3, 0xFFE8C46A, false);
+            graphics.text(this.font, shown, left, inputY() + INPUT_H + 3, Theme.WARN, false);
         }
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);

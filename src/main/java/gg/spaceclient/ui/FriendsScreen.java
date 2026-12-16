@@ -327,7 +327,7 @@ public class FriendsScreen extends Screen {
             }
             int y = ScreenChrome.bottomRow(this.height) - (Friends.signedIn() ? 12 : 42);
             graphics.text(this.font, shown, left, y,
-                    looksLikeTrouble(said) ? 0xFFE8C46A : Theme.TEXT_DIM, false);
+                    looksLikeTrouble(said) ? Theme.WARN : Theme.TEXT_DIM, false);
         }
     }
 

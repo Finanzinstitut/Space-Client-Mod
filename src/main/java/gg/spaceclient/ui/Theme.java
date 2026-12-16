@@ -55,6 +55,10 @@ public final class Theme {
     public static int KNOB_OFF;
     /** Small icons and arrows at rest. */
     public static int ICON;
+    /** Something to watch out for: amber, darker on the light palette. */
+    public static int WARN;
+    /** Fine, working, connected. */
+    public static int OK;
     /** Over the game world, behind a screen. */
     public static int SCRIM;
 
@@ -95,6 +99,8 @@ public final class Theme {
             KNOB_OFF = 0xFF8D91A6;
             ICON = 0xFF8D91A6;
             SCRIM = 0x99080910;
+            WARN = 0xFFE8C46A;
+            OK = 0xFF4ADE80;
             inkRgb = 0xFFFFFF;
         } else {
             BG_DEEP = 0xFFF3F4F8;
@@ -125,6 +131,8 @@ public final class Theme {
             KNOB_OFF = 0xFFFFFFFF;
             ICON = 0xFF8D91A6;
             SCRIM = 0x8CEEF0F6;
+            WARN = 0xFFB45309;
+            OK = 0xFF16A34A;
             inkRgb = 0x12131A;
         }
         CYAN = accent();

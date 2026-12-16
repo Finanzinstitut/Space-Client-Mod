@@ -254,10 +254,10 @@ public class SettingsScreen extends Screen {
         if (heading.equalsIgnoreCase("Hitbox") && !gg.spaceclient.render.HitboxRenderer.isAvailable()) {
             graphics.text(this.font,
                     "Custom drawing unavailable - using the game's own hitbox view.",
-                    left, this.height - 46, 0xFFFF9AAE, false);
+                    left, this.height - 46, Theme.LOCKED, false);
             graphics.text(this.font,
                     "Colours, widths and arrows have no effect in that mode.",
-                    left, this.height - 34, 0xFF9A95C9, false);
+                    left, this.height - 34, Theme.TEXT_DIM, false);
         }
 
         // Names above the colour wheels, which draw no label of their own.

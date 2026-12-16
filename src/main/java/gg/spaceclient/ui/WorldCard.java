@@ -63,7 +63,7 @@ public class WorldCard extends Button {
         int imageHeight = this.height - 30;
 
         Glass.panel(graphics, x1, y1, this.width, this.height,
-                Ease.color(0xC0100D2A, 0xE01A1550, hover), 8);
+                Ease.color(Theme.CARD, Theme.CARD_HOVER, hover), 8);
 
         if (placeholder) {
             drawPlaceholder(graphics, x1, y1, x2, y2, imageHeight);
@@ -117,7 +117,7 @@ public class WorldCard extends Button {
             graphics.text(font, mark,
                     x1 + this.width / 2 - font.width(mark) / 2,
                     y1 + imageHeight / 2 - font.lineHeight / 2,
-                    0xFF4A4480, false);
+                    Theme.TEXT_DIM, false);
         }
     }
 
