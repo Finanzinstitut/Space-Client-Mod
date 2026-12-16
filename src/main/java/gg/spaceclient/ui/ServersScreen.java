@@ -1292,7 +1292,7 @@ public class ServersScreen extends Screen {
         if (!MenuWallpaper.draw(graphics, this.width, this.height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, this.width, this.height);
         }
-        graphics.fill(0, 0, this.width, this.height, Theme.SCRIM);
+        graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
 
         drainIcons();
 

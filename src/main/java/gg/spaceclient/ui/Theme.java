@@ -59,6 +59,8 @@ public final class Theme {
     public static int WARN;
     /** Fine, working, connected. */
     public static int OK;
+    /** Over the main menu wallpaper, behind a screen. */
+    public static int VEIL;
     /** Over the game world, behind a screen. */
     public static int SCRIM;
 
@@ -99,6 +101,7 @@ public final class Theme {
             KNOB_OFF = 0xFF8D91A6;
             ICON = 0xFF8D91A6;
             SCRIM = 0x99080910;
+            VEIL = 0x80000000;
             WARN = 0xFFE8C46A;
             OK = 0xFF4ADE80;
             inkRgb = 0xFFFFFF;
@@ -131,6 +134,7 @@ public final class Theme {
             KNOB_OFF = 0xFFFFFFFF;
             ICON = 0xFF8D91A6;
             SCRIM = 0x8CEEF0F6;
+            VEIL = 0xD9F1F2F7;
             WARN = 0xFFB45309;
             OK = 0xFF16A34A;
             inkRgb = 0x12131A;

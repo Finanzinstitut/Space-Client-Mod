@@ -189,7 +189,7 @@ public final class Backdrop {
 
         for (int radius = maxRadius; radius > 0; radius -= 6) {
             // Fades out towards the edge of the glow
-            int alpha = (int) (70 * (1.0 - radius / (double) maxRadius));
+            int alpha = (int) ((Theme.dark() ? 70 : 26) * (1.0 - radius / (double) maxRadius));
             if (alpha <= 2) continue;
             int color = (alpha << 24) | 0x7C5CFF;
 

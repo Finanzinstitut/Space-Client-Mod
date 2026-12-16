@@ -43,9 +43,10 @@ public final class ScreenChrome {
         if (!MenuWallpaper.draw(graphics, width, height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, width, height);
         }
-        // A wash over the picture so white text stays readable wherever the
-        // drift happens to have put a bright patch.
-        graphics.fill(0, 0, width, height, Theme.SCRIM);
+        // A wash over the picture so the text stays readable wherever the
+        // drift happens to have put a bright patch - near white on the light
+        // palette, so the screen reads as light and not as a grey photograph.
+        graphics.fill(0, 0, width, height, Theme.VEIL);
     }
 
     /**

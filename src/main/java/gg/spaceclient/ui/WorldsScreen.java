@@ -336,7 +336,7 @@ public class WorldsScreen extends Screen {
         if (!MenuWallpaper.draw(graphics, this.width, this.height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, this.width, this.height);
         }
-        graphics.fill(0, 0, this.width, this.height, Theme.SCRIM);
+        graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
 
         String title = "Singleplayer";
         boolean scaled = Scale.push(graphics, (this.width - this.font.width(title) * 2) / 2, 30, 2f);

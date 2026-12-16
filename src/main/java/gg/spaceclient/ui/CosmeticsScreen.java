@@ -314,14 +314,20 @@ public class CosmeticsScreen extends Screen {
         graphics.text(this.font, "v" + SpaceClient.VERSION, 16, this.height - 22,
                 Theme.TEXT_DIM, false);
 
-        graphics.text(this.font, "Cosmetica", contentLeft(), 30, Theme.TEXT, false);
-        graphics.text(this.font, status(), contentLeft(), 44, statusColor(), false);
-
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
-        // Strips above and below hide the rows that scroll past the grid
+        // Strips above and below hide the rows that scroll past the grid;
+        // the heading and the tabs are drawn again on top of them, or an
+        // opaque strip would hide them too
         graphics.fill(SIDEBAR_W + 1, 0, this.width, gridTop() - 4, Theme.CONTENT);
         graphics.fill(SIDEBAR_W + 1, gridBottom(), this.width, this.height, Theme.CONTENT);
+        graphics.text(this.font, "Cosmetica", contentLeft(), 30, Theme.TEXT, false);
+        graphics.text(this.font, status(), contentLeft(), 44, statusColor(), false);
+        for (var child : this.children()) {
+            if (child instanceof NavButton nav && nav.getX() >= SIDEBAR_W) {
+                nav.extractRenderState(graphics, mouseX, mouseY, delta);
+            }
+        }
 
         if (!CosmeticaBridge.installed()) {
             drawMissing(graphics);
