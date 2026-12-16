@@ -31,6 +31,8 @@ public abstract class ScreenScaleMixin {
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"), require = 0)
     private void spaceclient$scaleIn(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        // The palette follows the setting the moment it changes, on any screen
+        gg.spaceclient.ui.Theme.sync();
         if (!UiScale.applies((Screen) (Object) this)) return;
         float f = UiScale.factor();
         graphics.pose().pushMatrix();

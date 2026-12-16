@@ -45,7 +45,7 @@ public class MenuTile extends Button {
 
         int room = width - 32;
         graphics.text(font, ToggleRow.fit(font, title.get(), room), x + 12, y + 9,
-                Ease.color(Theme.TEXT, 0xFFFFFFFF, hover), false);
+                Ease.color(Theme.TEXT, Theme.LABEL_HOVER, hover), false);
         graphics.text(font, ToggleRow.fit(font, detail, room), x + 12, y + 22, Theme.TEXT_DIM, false);
 
         // An arrow that steps forward on hover: this opens something

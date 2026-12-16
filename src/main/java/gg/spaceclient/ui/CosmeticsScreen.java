@@ -301,7 +301,7 @@ public class CosmeticsScreen extends Screen {
         graphics.fill(SIDEBAR_W, 0, this.width, this.height, Theme.CONTENT);
         graphics.fill(SIDEBAR_W, 0, SIDEBAR_W + 1, this.height, Theme.BORDER);
 
-        JupiterIcon.draw(graphics, 16, 24, 22);
+        BrandMark.draw(graphics, 16, 24, 22);
         graphics.text(this.font, "SPACE", 46, 24, Theme.accent(), false);
         graphics.text(this.font, "CLIENT", 46, 36, Theme.TEXT, false);
         graphics.fill(16, 60, SIDEBAR_W - 16, 61, Theme.BORDER);

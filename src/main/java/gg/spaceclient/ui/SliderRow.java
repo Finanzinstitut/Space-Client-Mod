@@ -92,7 +92,7 @@ public class SliderRow extends AbstractSliderButton {
         // as a row that is half something else rather than as a slider.
         int radius = Math.min(9, this.height / 2);
         Glass.flat(graphics, x1, y1, this.width, this.height,
-                isHovered() ? 0xF01E1E22 : 0xE6141418, radius);
+                isHovered() ? Theme.ROW_HOVER : Theme.ROW, radius);
 
         var font = net.minecraft.client.Minecraft.getInstance().font;
         int textY = y1 + (this.height - font.lineHeight) / 2 + 1;
@@ -104,7 +104,7 @@ public class SliderRow extends AbstractSliderButton {
         int trackW = Math.max(12, x2 - 12 - valueW - 8 - trackX);
         int trackY = y1 + this.height / 2 - 2;
 
-        Glass.flat(graphics, trackX, trackY, trackW, 3, 0xFF2A2A30, 1);
+        Glass.flat(graphics, trackX, trackY, trackW, 3, Theme.TRACK, 1);
         int filled = Math.max(0, Math.round((float) (this.value * trackW)));
         if (filled > 0) Glass.flat(graphics, trackX, trackY, filled, 3, Theme.accent(), 1);
 
@@ -133,7 +133,7 @@ public class SliderRow extends AbstractSliderButton {
         int w = this.width;
         int h = this.height;
 
-        Glass.pill(graphics, x1, y1, w, h, Ease.color(0xCC0F0F12, 0xE61C1C20, hover), 8);
+        Glass.pill(graphics, x1, y1, w, h, Ease.color(Theme.ROW, Theme.ROW_HOVER, hover), 8);
 
         var font = net.minecraft.client.Minecraft.getInstance().font;
 
@@ -142,7 +142,7 @@ public class SliderRow extends AbstractSliderButton {
         int room = w - 28 - valueW - 10;
 
         graphics.text(font, ToggleRow.fit(font, name, room), x1 + 14, y1 + 6,
-                Ease.color(0xFFC8C8D0, 0xFFFFFFFF, hover), false);
+                Ease.color(Theme.LABEL, Theme.LABEL_HOVER, hover), false);
         graphics.text(font, valueText, x1 + w - 14 - valueW, y1 + 6, Theme.CYAN, false);
 
         if (!description.isEmpty() && h >= 44) {
@@ -154,7 +154,7 @@ public class SliderRow extends AbstractSliderButton {
         int trackW = w - 28;
         int trackY = y1 + h - 12;
 
-        Glass.flat(graphics, trackX, trackY, trackW, 4, 0xFF232327, 2);
+        Glass.flat(graphics, trackX, trackY, trackW, 4, Theme.TRACK, 2);
 
         int filled = Math.max(0, Math.round((float) (this.value * trackW)));
         if (filled > 0) {
@@ -164,7 +164,7 @@ public class SliderRow extends AbstractSliderButton {
 
         int knobX = trackX + Math.min(trackW - 8, Math.max(0, filled - 4));
         Glass.flat(graphics, knobX, trackY - 3, 8, 10,
-                Ease.color(0xFF8E8E98, Theme.CYAN, hover), 4);
+                Ease.color(Theme.ICON, Theme.CYAN, hover), 4);
     }
 
     /** Mouse only, for the same reason as the buttons. */

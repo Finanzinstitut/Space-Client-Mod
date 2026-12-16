@@ -85,13 +85,13 @@ public class MenuIcon extends Button {
         int radius = size / 2 + Math.round(hover * 2f);
 
         // The plate: barely there at rest, lifting towards the accent on hover
-        int plate = blend(0x20FFFFFF, withAlpha(Theme.accent(), 0x55), hover);
+        int plate = blend(Theme.ink(0x20), withAlpha(Theme.accent(), 0x55), hover);
         circle(graphics, centreX, centreY, radius, scaleAlpha(plate, alpha));
 
-        int ring = blend(0x40FFFFFF, Theme.CYAN, hover);
+        int ring = blend(Theme.ink(0x40), Theme.CYAN, hover);
         ringOutline(graphics, centreX, centreY, radius, scaleAlpha(ring, alpha));
 
-        int ink = scaleAlpha(blend(0xFFD8D4F0, 0xFFFFFFFF, hover), alpha);
+        int ink = scaleAlpha(blend(Theme.LABEL, Theme.LABEL_HOVER, hover), alpha);
         glyph(graphics, centreX, centreY, ink);
     }
 

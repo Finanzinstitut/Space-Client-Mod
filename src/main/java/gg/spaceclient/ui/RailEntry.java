@@ -69,8 +69,8 @@ public class RailEntry extends Button {
         int y1 = getY();
         Font font = Minecraft.getInstance().font;
 
-        if (hover > 0.02f || pick > 0.02f) {
-            int tint = Ease.color(0x00FFFFFF, 0x18FFFFFF, Math.max(hover, pick));
+        if (hover > 0.02f && pick < 0.5f) {
+            int tint = Ease.color(Theme.ink(0x00), Theme.ink(0x0E), hover);
             Glass.flat(graphics, x1, y1, width, height, tint, Math.min(9, height / 2));
         }
 
@@ -78,7 +78,7 @@ public class RailEntry extends Button {
         // smallest movement in the menu and it is the one that makes the rail
         // feel like it is answering rather than repainting.
         int textX = x1 + 14 + Math.round(hover * 2f);
-        int colour = Ease.color(Theme.TEXT_DIM, Theme.TEXT, Math.max(hover, pick));
+        int colour = Ease.color(Ease.color(Theme.TEXT_DIM, Theme.TEXT, hover), Theme.accent(), pick);
 
         String text = label.get();
         int room = width - 22 - (count == null ? 8 : 24);

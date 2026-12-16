@@ -196,12 +196,12 @@ public class DropLockScreen extends Screen {
         int left = panelLeft();
         graphics.fill(left - 18, 24, left + PANEL_W + 18, this.height - 24, Theme.PANEL);
 
-        JupiterIcon.draw(graphics, left, 38, 22);
+        BrandMark.draw(graphics, left, 38, 22);
         graphics.text(this.font, "DROP LOCK", left + 32, 40, Theme.CYAN, false);
         graphics.text(this.font, "Click the items you never want to drop by accident",
                 left + 32, 52, Theme.TEXT_DIM, false);
         graphics.fill(left, 96, left + PANEL_W, 97, Theme.BORDER);
-        Glass.flat(graphics, left + 4, 70, 220, 20, 0x30FFFFFF, 10);
+        Glass.flat(graphics, left + 4, 70, 220, 20, Theme.ink(0x30), 10);
 
         // Cells with no item behind them are not drawn at all
         var children = this.children();
@@ -234,7 +234,7 @@ public class DropLockScreen extends Screen {
                 // A lit plate and a red dot: readable at a glance in a full grid
                 Glass.flat(graphics, x + 1, y + 1, CELL - 2, CELL - 2, 0x70E5484D, 6);
             } else if (over) {
-                Glass.flat(graphics, x + 1, y + 1, CELL - 2, CELL - 2, 0x44FFFFFF, 6);
+                Glass.flat(graphics, x + 1, y + 1, CELL - 2, CELL - 2, Theme.ink(0x44), 6);
             }
             drawIcon(graphics, e.stack(), x + 3, y + 3);
             if (over) hovered = e;
@@ -270,7 +270,7 @@ public class DropLockScreen extends Screen {
 
     private void drawIcon(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
         if (iconsBroken) {
-            graphics.fill(x, y, x + 16, y + 16, 0x55FFFFFF);
+            graphics.fill(x, y, x + 16, y + 16, Theme.ink(0x55));
             return;
         }
         try {

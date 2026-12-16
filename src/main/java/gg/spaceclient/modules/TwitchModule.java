@@ -6,7 +6,6 @@ import gg.spaceclient.setting.BooleanSetting;
 import gg.spaceclient.setting.ColorSetting;
 import gg.spaceclient.ui.Pulse;
 import gg.spaceclient.ui.Textures;
-import gg.spaceclient.ui.Theme;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
@@ -172,19 +171,19 @@ public class TwitchModule extends HudModule {
         gained.watchRise(Twitch.followers());
 
         int color = Twitch.isLinked()
-                ? gained.tint(textColor.get(), BRAND_LIGHT) : Theme.OFF;
+                ? gained.tint(textColor.get(), BRAND_LIGHT) : 0xFF5A5A64;
         graphics.text(mc.font, count, textX, lineY, color, false);
 
         // The word sits dimmer and after the number, so the eye lands on the
         // figure first
         if (Twitch.isLinked()) {
             graphics.text(mc.font, FOLLOWERS,
-                    textX + mc.font.width(count) + 4, lineY, Theme.OFF, false);
+                    textX + mc.font.width(count) + 4, lineY, 0xFF5A5A64, false);
         }
 
         if (secondLine()) {
             int secondY = lineY + mc.font.lineHeight + 1;
-            graphics.text(mc.font, NEWEST, x + PAD, secondY, Theme.OFF, false);
+            graphics.text(mc.font, NEWEST, x + PAD, secondY, 0xFF5A5A64, false);
             graphics.text(mc.font, Twitch.lastFollower(),
                     x + PAD + mc.font.width(NEWEST), secondY, BRAND_LIGHT, false);
         }

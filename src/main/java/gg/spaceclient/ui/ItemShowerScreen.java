@@ -192,7 +192,7 @@ public class ItemShowerScreen extends Screen {
         int left = panelLeft();
         graphics.fill(left - 18, 24, left + PANEL_W + 18, this.height - 24, Theme.PANEL);
 
-        JupiterIcon.draw(graphics, left, 38, 22);
+        BrandMark.draw(graphics, left, 38, 22);
         graphics.text(this.font, "ITEM SHOWER", left + 32, 40, Theme.CYAN, false);
         graphics.text(this.font, "Make an item bigger so you can find it in a pile",
                 left + 32, 52, Theme.TEXT_DIM, false);
@@ -232,11 +232,11 @@ public class ItemShowerScreen extends Screen {
 
     private void drawIcon(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
         if (stack == null || stack.isEmpty()) {
-            graphics.fill(x, y, x + ICON, y + ICON, 0x22FFFFFF);
+            graphics.fill(x, y, x + ICON, y + ICON, Theme.ink(0x22));
             return;
         }
         if (iconsBroken) {
-            graphics.fill(x, y, x + ICON, y + ICON, 0x55FFFFFF);
+            graphics.fill(x, y, x + ICON, y + ICON, Theme.ink(0x55));
             return;
         }
         try {

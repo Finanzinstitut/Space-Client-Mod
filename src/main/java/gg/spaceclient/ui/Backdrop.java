@@ -123,7 +123,7 @@ public final class Backdrop {
         // be opened in game draws through here, and a picture over the game
         // is what made the client's screens hide it completely
         if (net.minecraft.client.Minecraft.getInstance().level != null) {
-            graphics.fill(0, 0, width, height, 0x70000000);
+            graphics.fill(0, 0, width, height, Theme.SCRIM);
             return;
         }
 
@@ -161,8 +161,14 @@ public final class Backdrop {
             rebuild(width, height);
         }
 
-        // Vertical gradient from the violet highlight down to near black
+        // Vertical gradient: on the light palette a pale lilac into off-white,
+        // on the dark one the violet highlight down to near black
         graphics.fillGradient(0, 0, width, height, Theme.BG_MID, Theme.BG_DEEP);
+
+        if (!Theme.dark()) {
+            drawPlanetGlow(graphics, width);
+            return;
+        }
 
         for (int i = 0; i < STAR_COUNT; i++) {
             int size = starSize[i];

@@ -270,8 +270,28 @@ public class SpaceMenuScreen extends Screen {
             int w = this.font.width(entry[1]) + 18;
             this.addRenderableWidget(new NavButton(x, y, w, 18, NavButton.Style.CHIP,
                     () -> entry[1], () -> id.equals(tab), () -> switchTab(id)));
-            x += w + 4;
+            x += w + 2;
         }
+
+        // Light or dark, from anywhere in the menu: right of the tabs, or left
+        // of the search field on the modules tab
+        int themeW = 52;
+        int themeX = "modules".equals(tab)
+                ? panelX() + panelW() - PAD - SEARCH_W - 6 - themeW
+                : panelX() + panelW() - PAD - themeW;
+        this.addRenderableWidget(new NavButton(themeX, y, themeW, 18, NavButton.Style.CHIP,
+                () -> Theme.dark() ? "Dark" : "Light",
+                () -> false,
+                () -> {
+                    SpaceClient.getSettings().toggleUiTheme();
+                    SpaceClient.getConfigManager().save();
+                }));
+    }
+
+    private int tabsWidth() {
+        int total = 0;
+        for (String[] entry : TABS) total += this.font.width(entry[1]) + 18 + 2;
+        return total - 2;
     }
 
     private void switchTab(String id) {
@@ -305,7 +325,7 @@ public class SpaceMenuScreen extends Screen {
                 places.add(new String[] {"Cosmetics", "Cosmetica cosmetics", "cosmetica"});
             }
             default -> {
-                places.add(new String[] {"Appearance", "Font, accent colour, background", "appearance"});
+                places.add(new String[] {"Appearance", "Light or dark, font, accent colour", "appearance"});
                 places.add(new String[] {"Streamer Mode", "Hide what viewers should not see", "streamer"});
                 places.add(new String[] {"Menu Size", "Bigger or smaller client menus", "size"});
                 places.add(new String[] {"Diagnostics", "What works and what does not", "diagnostics"});
@@ -637,9 +657,9 @@ public class SpaceMenuScreen extends Screen {
         // the world stays visible behind a light veil instead.
         if (Minecraft.getInstance().level == null) {
             Backdrop.draw(graphics, this.width, this.height);
-            graphics.fill(0, 0, this.width, this.height, (int) (0x55 * shown) << 24);
+            if (Theme.dark()) graphics.fill(0, 0, this.width, this.height, (int) (0x55 * shown) << 24);
         } else {
-            graphics.fill(0, 0, this.width, this.height, (int) (0x70 * shown) << 24);
+            graphics.fill(0, 0, this.width, this.height, MenuIcon.scaleAlpha(Theme.SCRIM, Math.round(255 * shown)));
         }
 
         // One rounded plate with its own soft edge, rather than a rectangle
@@ -648,19 +668,19 @@ public class SpaceMenuScreen extends Screen {
         Glass.pill(graphics, x0, y0, panelW(), panelH(), Theme.PANEL, 12);
 
         // Hairlines under the header and over the footer: three bands, one window
-        graphics.fill(x0 + 1, y0 + HEADER_H, x1 - 1, y0 + HEADER_H + 1, 0x12FFFFFF);
-        graphics.fill(x0 + 1, y1 - FOOTER_H, x1 - 1, y1 - FOOTER_H + 1, 0x12FFFFFF);
+        graphics.fill(x0 + 1, y0 + HEADER_H, x1 - 1, y0 + HEADER_H + 1, Theme.ink(0x12));
+        graphics.fill(x0 + 1, y1 - FOOTER_H, x1 - 1, y1 - FOOTER_H + 1, Theme.ink(0x12));
 
         boolean modules = "modules".equals(tab);
         if (modules) {
             // The rail: a line down its edge rather than a second plate
-            graphics.fill(x0 + RAIL_W + 2, y0 + HEADER_H + 1, x0 + RAIL_W + 3, y1 - FOOTER_H, 0x12FFFFFF);
+            graphics.fill(x0 + RAIL_W + 2, y0 + HEADER_H + 1, x0 + RAIL_W + 3, y1 - FOOTER_H, Theme.ink(0x12));
         }
 
         header(graphics, x0, y0, x1);
 
         if (modules && railDividerY > 0) {
-            graphics.fill(x0 + 14, railDividerY, x0 + RAIL_W - 10, railDividerY + 1, 0x18FFFFFF);
+            graphics.fill(x0 + 14, railDividerY, x0 + RAIL_W - 10, railDividerY + 1, Theme.ink(0x18));
         }
 
         if (modules) {
@@ -694,13 +714,18 @@ public class SpaceMenuScreen extends Screen {
             // Eased rather than linear: a veil that lifts at a constant rate
             // reads as a cut, because the eye notices the last few percent most
             // and that is exactly where linear spends the least time.
-            graphics.fill(0, 0, this.width, this.height, (int) ((1f - shown) * 255) << 24);
+            graphics.fill(0, 0, this.width, this.height,
+                    ((int) ((1f - shown) * 255) << 24) | (Theme.BG_DEEP & 0xFFFFFF));
         }
     }
 
     private void header(GuiGraphicsExtractor graphics, int x0, int y0, int x1) {
-        JupiterIcon.draw(graphics, x0 + 12, y0 + 12, 16);
-        graphics.text(this.font, "Space Client", x0 + 33, y0 + 16, Theme.TEXT, false);
+        BrandMark.draw(graphics, x0 + 12, y0 + 11, 18);
+        graphics.text(this.font, "Space Client", x0 + 36, y0 + 16, Theme.TEXT, false);
+
+        // The tabs sit in one well, like a segmented control
+        int wellX = panelX() + 110;
+        Glass.flat(graphics, wellX, y0 + 9, tabsWidth() + 4, 22, Theme.CHIP, 11);
 
         if (!"modules".equals(tab)) return;
 
@@ -746,7 +771,7 @@ public class SpaceMenuScreen extends Screen {
 
         // A soft highlight that slides between entries, instead of a white bar
         int top = Math.round(markShown);
-        Glass.flat(graphics, x0 + 8, top, RAIL_W - 12, 18, 0x14FFFFFF, 9);
+        Glass.flat(graphics, x0 + 8, top, RAIL_W - 12, 18, Theme.SIDEBAR_PICK, 9);
     }
 
     /**
@@ -785,7 +810,8 @@ public class SpaceMenuScreen extends Screen {
             int alpha = (6 - step) * 9;
             int y = edge + direction * step;
             int top = direction > 0 ? y : y - 1;
-            graphics.fill(gridLeft() - 4, top, gridRight() + 6, top + 1, alpha << 24);
+            graphics.fill(gridLeft() - 4, top, gridRight() + 6, top + 1,
+                    (Math.min(255, alpha * 3) << 24) | (Theme.PANEL & 0xFFFFFF));
         }
     }
 
@@ -801,7 +827,7 @@ public class SpaceMenuScreen extends Screen {
         int offset = Math.round(travel * (scrollShown / max));
 
         int x = x1 - 7;
-        Glass.flat(graphics, x, trackTop, 3, trackHeight, 0x30FFFFFF, 1);
+        Glass.flat(graphics, x, trackTop, 3, trackHeight, Theme.ink(0x30), 1);
         Glass.flat(graphics, x, trackTop + offset, 3, thumb, Theme.accent(), 1);
     }
 

@@ -618,7 +618,7 @@ public class HudEditorScreen extends Screen {
                 int thumb = Math.max(16, trackHeight * panelRows() / elements().size());
                 int offset = Math.round((trackHeight - thumb) * (panelScroll / (float) max));
                 Glass.flat(graphics, panelX() + PANEL_W - 6, trackTop, 2, trackHeight,
-                        0x30FFFFFF, 1);
+                        Theme.ink(0x30), 1);
                 Glass.flat(graphics, panelX() + PANEL_W - 6, trackTop + offset, 2, thumb,
                         Theme.accent(), 1);
             }
@@ -838,7 +838,7 @@ public class HudEditorScreen extends Screen {
 
             if (hover > 0.02f || pick > 0.02f) {
                 Glass.flat(graphics, x1, y1, width, height,
-                        Ease.color(0x00FFFFFF, 0x1EFFFFFF, Math.max(hover, pick)),
+                        Ease.color(Theme.ink(0x00), Theme.ink(0x1E), Math.max(hover, pick)),
                         Math.min(8, height / 2));
             }
             if (pick > 0.02f) {

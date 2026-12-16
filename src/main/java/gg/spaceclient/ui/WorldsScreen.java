@@ -336,13 +336,13 @@ public class WorldsScreen extends Screen {
         if (!MenuWallpaper.draw(graphics, this.width, this.height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, this.width, this.height);
         }
-        graphics.fill(0, 0, this.width, this.height, 0x60000000);
+        graphics.fill(0, 0, this.width, this.height, Theme.SCRIM);
 
         String title = "Singleplayer";
         boolean scaled = Scale.push(graphics, (this.width - this.font.width(title) * 2) / 2, 30, 2f);
         graphics.text(this.font, title,
                 scaled ? 0 : (this.width - this.font.width(title) * 2) / 2,
-                scaled ? 0 : 30, 0xFFFFFFFF, false);
+                scaled ? 0 : 30, Theme.ink(0xFF), false);
         if (scaled) Scale.pop(graphics);
 
         String hint = failure != null

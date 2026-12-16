@@ -104,7 +104,7 @@ public class ServerRow extends Button {
         // The carried row keeps a bright edge all the way round, which is what
         // separates it from the rows sliding about underneath it
         if (lift > 0.01f) {
-            int edge = MenuIcon.scaleAlpha(0xFFEDEDF2, Math.round(alpha * lift * 0.8f));
+            int edge = MenuIcon.scaleAlpha(Theme.accent(), Math.round(alpha * lift * 0.8f));
             graphics.fill(x1 + 2, y1, x2 - 2, y1 + 1, edge);
             graphics.fill(x1 + 2, y2 - 1, x2 - 2, y2, edge);
             graphics.fill(x1, y1 + 2, x1 + 1, y2 - 2, edge);
@@ -127,7 +127,7 @@ public class ServerRow extends Button {
                 && Textures.draw(graphics, row.icon(), iconX, iconY, iconSize, iconSize);
         if (!drew) {
             graphics.fill(iconX, iconY, iconX + iconSize, iconY + iconSize,
-                    MenuIcon.scaleAlpha(0xFF161619, alpha));
+                    MenuIcon.scaleAlpha(Theme.CARD_FOOT, alpha));
         }
 
         int textX = iconX + iconSize + 10;
@@ -135,10 +135,10 @@ public class ServerRow extends Button {
         int room = Math.max(20, rightEdge - textX);
 
         graphics.text(font, clip(font, row.name(), room), textX, y1 + 7,
-                MenuIcon.scaleAlpha(Ease.color(0xFFF3F3F6, 0xFFFFFFFF, hover), alpha), false);
+                MenuIcon.scaleAlpha(Ease.color(Theme.TEXT, Theme.LABEL_HOVER, hover), alpha), false);
 
         graphics.text(font, clip(font, row.address(), room), textX, y1 + 7 + font.lineHeight + 2,
-                MenuIcon.scaleAlpha(0xFF97979F, alpha), false);
+                MenuIcon.scaleAlpha(Theme.TEXT_DIM, alpha), false);
 
         if (!row.motd().isEmpty() && this.height > 46) {
             graphics.text(font, clip(font, row.motd(), room),
@@ -151,7 +151,7 @@ public class ServerRow extends Button {
         if (row.max() > 0) {
             String count = row.online() + "/" + row.max();
             graphics.text(font, count, x2 - 12 - font.width(count), y1 + 10 + 14,
-                    MenuIcon.scaleAlpha(0xFF97979F, alpha), false);
+                    MenuIcon.scaleAlpha(Theme.TEXT_DIM, alpha), false);
         }
     }
 

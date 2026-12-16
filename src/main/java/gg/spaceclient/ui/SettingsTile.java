@@ -92,9 +92,9 @@ public class SettingsTile extends Button {
         float lit = current ? Math.max(hover, 1f) : hover;
 
         Glass.pill(graphics, x1, y1, w, h,
-                MenuIcon.scaleAlpha(Ease.color(0xCC0F0F12, 0xE61C1C20, lit), alpha), 8);
+                MenuIcon.scaleAlpha(Ease.color(Theme.ROW, Theme.ROW_HOVER, lit), alpha), 8);
 
-        int ink = MenuIcon.scaleAlpha(Ease.color(0xFF8E8E98, Theme.CYAN, lit), alpha);
+        int ink = MenuIcon.scaleAlpha(Ease.color(Theme.ICON, Theme.CYAN, lit), alpha);
         drawMark(graphics, x1 + 26, y1 + h / 2, ink);
 
         var font = Minecraft.getInstance().font;
@@ -107,11 +107,11 @@ public class SettingsTile extends Button {
 
         graphics.text(font, ToggleRow.fit(font, title, room),
                 textX, y1 + h / 2 - font.lineHeight - 1,
-                MenuIcon.scaleAlpha(Ease.color(0xFFF3F3F6, 0xFFFFFFFF, lit), alpha), false);
+                MenuIcon.scaleAlpha(Ease.color(Theme.TEXT, Theme.LABEL_HOVER, lit), alpha), false);
 
         graphics.text(font, ToggleRow.fit(font, subtitle, room),
                 textX, y1 + h / 2 + 2,
-                MenuIcon.scaleAlpha(0xFF97979F, alpha), false);
+                MenuIcon.scaleAlpha(Theme.TEXT_DIM, alpha), false);
 
         if (lit > 0.01f) {
             int edge = MenuIcon.scaleAlpha(Theme.CYAN, Math.round(alpha * lit));
@@ -157,7 +157,7 @@ public class SettingsTile extends Button {
                             cx + 8 - i * 2, cy - 2 + i * 5, colour);
                 }
             }
-            case CLIENT -> JupiterIcon.draw(graphics, cx - 9, cy - 9, 18);
+            case CLIENT -> BrandMark.draw(graphics, cx - 9, cy - 9, 18);
             case HUD -> {
                 outline(graphics, cx - 9, cy - 7, cx + 9, cy + 7, colour);
                 graphics.fill(cx - 6, cy - 4, cx - 1, cy - 2, colour);

@@ -123,7 +123,7 @@ public class CreditsScreen extends Screen {
         // The same rounded plate as the client menu, not a box with a rule on top
         Glass.pill(graphics, left - 18, 20, PANEL_W + 36, this.height - 40, Theme.PANEL, 12);
 
-        JupiterIcon.draw(graphics, left, 34, 24);
+        BrandMark.draw(graphics, left, 34, 24);
         graphics.text(this.font, "CREDITS", left + 32, 36, Theme.CYAN, false);
         graphics.text(this.font, "Whose work this is built on",
                 left + 32, 36 + this.font.lineHeight + 2, Theme.TEXT_DIM, false);
