@@ -1292,7 +1292,7 @@ public class ServersScreen extends Screen {
         if (!MenuWallpaper.draw(graphics, this.width, this.height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, this.width, this.height);
         }
-        graphics.fill(0, 0, this.width, this.height, 0x60000000);
+        graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
 
         drainIcons();
 
@@ -1317,7 +1317,7 @@ public class ServersScreen extends Screen {
         boolean scaled = Scale.push(graphics, (this.width - titleWidth) / 2, 30, 2f);
         graphics.text(this.font, title,
                 scaled ? 0 : (this.width - titleWidth) / 2, scaled ? 0 : 30,
-                0xFFFFFFFF, false);
+                Theme.ink(0xFF), false);
         if (scaled) Scale.pop(graphics);
 
         boolean shouting = notice != null && System.currentTimeMillis() - noticeAt < 5000;
@@ -1342,7 +1342,7 @@ public class ServersScreen extends Screen {
                             : "");
         graphics.text(this.font, hint,
                 (this.width - this.font.width(hint)) / 2, 56,
-                shouting || failure != null ? 0xFFE8C46A : 0xFFB9B4DC, false);
+                shouting || failure != null ? Theme.WARN : Theme.TEXT_DIM, false);
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }

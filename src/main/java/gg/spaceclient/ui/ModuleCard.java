@@ -194,12 +194,12 @@ public class ModuleCard extends Button {
         // The switch: a track that fills and a knob that slides across it.
         int pillTop = y1 + 7;
         Glass.flat(graphics, pillLeft, pillTop, PILL_W, PILL_H,
-                fade(Ease.color(Theme.CHIP, Theme.accent(), state), eased), PILL_H / 2,
+                fade(Ease.color(Theme.TRACK, Theme.accent(), state), eased), PILL_H / 2,
                 clipTop, clipBottom);
 
         int knob = pillLeft + 1 + Math.round((PILL_W - PILL_H) * Ease.inOutCubic(state));
         Glass.flat(graphics, knob, pillTop + 1, PILL_H - 2, PILL_H - 2,
-                fade(state > 0.5f ? Theme.TEXT_ON_ACCENT : Theme.TEXT_DIM, eased),
+                fade(Ease.color(Theme.KNOB_OFF, Theme.TEXT_ON_ACCENT, state), eased),
                 (PILL_H - 2) / 2, clipTop, clipBottom);
 
         // Settings live in the bottom right corner as three dots, lit only when

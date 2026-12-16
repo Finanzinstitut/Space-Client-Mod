@@ -232,7 +232,7 @@ public class FriendChatScreen extends Screen {
             while (shown.length() > 4 && this.font.width(shown) > PANEL_W) {
                 shown = shown.substring(0, shown.length() - 4) + "..";
             }
-            graphics.text(this.font, shown, left, inputY() + INPUT_H + 3, 0xFFE8C46A, false);
+            graphics.text(this.font, shown, left, inputY() + INPUT_H + 3, Theme.WARN, false);
         }
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);
@@ -253,16 +253,16 @@ public class FriendChatScreen extends Screen {
         int x = line.mine() ? left + PANEL_W - width : left;
 
         Glass.flat(graphics, x, y - 2, width, this.font.lineHeight + 5,
-                line.mine() ? 0xFF24242A : Theme.CHIP, 5);
+                line.mine() ? Theme.CARD_HOVER : Theme.CHIP, 5);
 
-        if (!who.isEmpty()) graphics.text(this.font, who, x + 8, y + 1, 0xFF8E8E98, false);
+        if (!who.isEmpty()) graphics.text(this.font, who, x + 8, y + 1, Theme.ICON, false);
         graphics.text(this.font, text, x + 8 + whoWidth, y + 1,
-                line.mine() ? Theme.TEXT : 0xFFD6D6DE, false);
+                line.mine() ? Theme.TEXT : Theme.LABEL, false);
 
         // A line that has not reached the server yet is marked rather than
         // hidden: it is there, it is just not certain yet
         if (line.id() < 0) {
-            graphics.fill(x, y - 2, x + 2, y + this.font.lineHeight + 3, 0x66FFFFFF);
+            graphics.fill(x, y - 2, x + 2, y + this.font.lineHeight + 3, Theme.ink(0x66));
         }
     }
 

@@ -327,7 +327,7 @@ public class WorldsScreen extends Screen {
         if (!failed.isEmpty()) {
             graphics.text(this.font, failed,
                     (this.width - this.font.width(failed)) / 2,
-                    this.height - 62, 0xFFFF9AAE, false);
+                    this.height - 62, Theme.LOCKED, false);
         }
         texturesThisFrame = 0;
         drag.update(mouseX, mouseY);
@@ -336,13 +336,13 @@ public class WorldsScreen extends Screen {
         if (!MenuWallpaper.draw(graphics, this.width, this.height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, this.width, this.height);
         }
-        graphics.fill(0, 0, this.width, this.height, 0x60000000);
+        graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
 
         String title = "Singleplayer";
         boolean scaled = Scale.push(graphics, (this.width - this.font.width(title) * 2) / 2, 30, 2f);
         graphics.text(this.font, title,
                 scaled ? 0 : (this.width - this.font.width(title) * 2) / 2,
-                scaled ? 0 : 30, 0xFFFFFFFF, false);
+                scaled ? 0 : 30, Theme.ink(0xFF), false);
         if (scaled) Scale.pop(graphics);
 
         String hint = failure != null
@@ -352,7 +352,7 @@ public class WorldsScreen extends Screen {
                     : "Pick a world, or make a new one";
         graphics.text(this.font, hint,
                 (this.width - this.font.width(hint)) / 2, 56,
-                failure != null ? 0xFFE8C46A : 0xFFB9B4DC, false);
+                failure != null ? Theme.WARN : Theme.TEXT_DIM, false);
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }

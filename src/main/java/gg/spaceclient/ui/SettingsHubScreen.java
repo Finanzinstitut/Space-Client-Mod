@@ -256,7 +256,7 @@ public class SettingsHubScreen extends Screen {
         if (failed.isEmpty()) return;
         graphics.text(this.font, failed,
                 (this.width - this.font.width(failed)) / 2,
-                ScreenChrome.bottomRow(this.height) - 14, 0xFFFF9AAE, false);
+                ScreenChrome.bottomRow(this.height) - 14, Theme.LOCKED, false);
     }
 
     private void openHudEditor() {

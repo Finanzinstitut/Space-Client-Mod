@@ -77,7 +77,7 @@ public class ToggleRow extends Button {
         int h = this.height;
 
         float lit = Math.max(hover, knob * 0.35f);
-        Glass.pill(graphics, x1, y1, w, h, Ease.color(0xCC0F0F12, 0xE61C1C20, lit), 8);
+        Glass.pill(graphics, x1, y1, w, h, Ease.color(Theme.ROW, Theme.ROW_HOVER, lit), 8);
 
         var font = Minecraft.getInstance().font;
 
@@ -91,7 +91,7 @@ public class ToggleRow extends Button {
 
         int nameY = twoLines ? y1 + h / 2 - font.lineHeight - 1 : y1 + (h - font.lineHeight) / 2;
         graphics.text(font, fit(font, name.get(), textRoom), x1 + 14, nameY,
-                Ease.color(0xFFC8C8D0, 0xFFFFFFFF, Math.max(hover, knob)), false);
+                Ease.color(Theme.LABEL, Theme.LABEL_HOVER, Math.max(hover, knob)), false);
 
         if (twoLines) {
             graphics.text(font, fit(font, description, textRoom), x1 + 14, y1 + h / 2 + 2,
@@ -103,13 +103,13 @@ public class ToggleRow extends Button {
         // The small parts are drawn flat: the soft rings around a pill are
         // four extra shapes each, invisible at this size, on every row
         Glass.flat(graphics, trackX, trackY, trackW, trackH,
-                Ease.color(0xFF232327, Theme.accent(), knob), trackH / 2);
+                Ease.color(Theme.TRACK, Theme.accent(), knob), trackH / 2);
 
         int knobSize = trackH - 4;
         int travel = trackW - knobSize - 4;
         int knobX = trackX + 2 + Math.round(travel * Ease.inOutCubic(knob));
         Glass.flat(graphics, knobX, trackY + 2, knobSize, knobSize,
-                Ease.color(0xFF6E679A, Theme.CYAN, knob), knobSize / 2);
+                Ease.color(Theme.KNOB_OFF, Theme.TEXT_ON_ACCENT, knob), knobSize / 2);
     }
 
     /** Trims to what the row has room for, with an ellipsis where it was cut. */

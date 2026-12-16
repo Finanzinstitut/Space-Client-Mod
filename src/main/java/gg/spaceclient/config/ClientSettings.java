@@ -98,11 +98,35 @@ public class ClientSettings {
     }
 
     public int accentColor() {
-        // Somebody who never picked a colour gets the new one rather than the
-        // old violet carried forward out of their config file.
-        int stored = accent.get();
-        return stored == LEGACY_ACCENT ? NEUTRAL_ACCENT : stored;
+        return gg.spaceclient.ui.Theme.accent();
     }
+
+    /**
+     * The accent somebody chose on the wheel, or 0 if they never did.
+     *
+     * Both shipped defaults - the old violet and the near white of 1.7x - count
+     * as never chosen, so they get the palette's own indigo instead: a near
+     * white accent on the light palette would be invisible.
+     */
+    public int pickedAccent() {
+        int stored = accent.get();
+        return stored == LEGACY_ACCENT || stored == NEUTRAL_ACCENT ? 0 : stored;
+    }
+
+    /**
+     * LIGHT or DARK: which palette the menus draw in. Light by default, the
+     * same as the launcher.
+     */
+    private String uiTheme = "LIGHT";
+
+    public String uiTheme() { return uiTheme; }
+
+    public void setUiTheme(String value) {
+        uiTheme = "DARK".equals(value) ? "DARK" : "LIGHT";
+        gg.spaceclient.ui.Theme.sync();
+    }
+
+    public void toggleUiTheme() { setUiTheme("DARK".equals(uiTheme) ? "LIGHT" : "DARK"); }
     public ColorSetting accentSetting() { return accent; }
 
     public void cycleBackground() {
@@ -124,6 +148,7 @@ public class ClientSettings {
         json.addProperty("font_style", fontStyle);
         json.addProperty("custom_menu", customMenu);
         json.addProperty("menu_scale", menuScale);
+        json.addProperty("ui_theme", uiTheme);
     }
 
     public void load(JsonObject json) {
@@ -136,6 +161,7 @@ public class ClientSettings {
             int value = json.get("menu_scale").getAsInt();
             for (int allowed : MENU_SCALES) if (allowed == value) menuScale = value;
         }
+        if (json.has("ui_theme")) setUiTheme(json.get("ui_theme").getAsString());
         if (json.has("accent_color")) {
             accent.set(json.get("accent_color").getAsInt());
         }

@@ -96,15 +96,15 @@ public class ServerRow extends Button {
         int x2 = x1 + this.width;
         int y2 = y1 + this.height;
 
-        int plate = Ease.color(0x40100D2A, 0x88221C58, Math.max(hover, pick * 0.8f));
-        plate = Ease.color(plate, 0xF02B2464, lift);
+        int plate = Ease.color(Theme.CARD, Theme.CARD_HOVER, Math.max(hover, pick * 0.8f));
+        plate = Ease.color(plate, Theme.accentDim(), lift);
         Glass.panel(graphics, x1, y1, this.width, this.height,
                 MenuIcon.scaleAlpha(plate, alpha), 6);
 
         // The carried row keeps a bright edge all the way round, which is what
         // separates it from the rows sliding about underneath it
         if (lift > 0.01f) {
-            int edge = MenuIcon.scaleAlpha(0xFFEDEDF2, Math.round(alpha * lift * 0.8f));
+            int edge = MenuIcon.scaleAlpha(Theme.accent(), Math.round(alpha * lift * 0.8f));
             graphics.fill(x1 + 2, y1, x2 - 2, y1 + 1, edge);
             graphics.fill(x1 + 2, y2 - 1, x2 - 2, y2, edge);
             graphics.fill(x1, y1 + 2, x1 + 1, y2 - 2, edge);
@@ -127,7 +127,7 @@ public class ServerRow extends Button {
                 && Textures.draw(graphics, row.icon(), iconX, iconY, iconSize, iconSize);
         if (!drew) {
             graphics.fill(iconX, iconY, iconX + iconSize, iconY + iconSize,
-                    MenuIcon.scaleAlpha(0xFF161619, alpha));
+                    MenuIcon.scaleAlpha(Theme.CARD_FOOT, alpha));
         }
 
         int textX = iconX + iconSize + 10;
@@ -135,15 +135,15 @@ public class ServerRow extends Button {
         int room = Math.max(20, rightEdge - textX);
 
         graphics.text(font, clip(font, row.name(), room), textX, y1 + 7,
-                MenuIcon.scaleAlpha(Ease.color(0xFFF3F3F6, 0xFFFFFFFF, hover), alpha), false);
+                MenuIcon.scaleAlpha(Ease.color(Theme.TEXT, Theme.LABEL_HOVER, hover), alpha), false);
 
         graphics.text(font, clip(font, row.address(), room), textX, y1 + 7 + font.lineHeight + 2,
-                MenuIcon.scaleAlpha(0xFF97979F, alpha), false);
+                MenuIcon.scaleAlpha(Theme.TEXT_DIM, alpha), false);
 
         if (!row.motd().isEmpty() && this.height > 46) {
             graphics.text(font, clip(font, row.motd(), room),
                     textX, y1 + 7 + (font.lineHeight + 2) * 2,
-                    MenuIcon.scaleAlpha(0xFF7E79AC, alpha), false);
+                    MenuIcon.scaleAlpha(Theme.TEXT_DIM, alpha), false);
         }
 
         drawPing(graphics, x2 - 62, y1 + 10, row, alpha);
@@ -151,7 +151,7 @@ public class ServerRow extends Button {
         if (row.max() > 0) {
             String count = row.online() + "/" + row.max();
             graphics.text(font, count, x2 - 12 - font.width(count), y1 + 10 + 14,
-                    MenuIcon.scaleAlpha(0xFF97979F, alpha), false);
+                    MenuIcon.scaleAlpha(Theme.TEXT_DIM, alpha), false);
         }
     }
 
@@ -171,9 +171,9 @@ public class ServerRow extends Button {
                 : ping < 350 ? 2
                 : 1;
 
-        int good = 0xFF6ADF8F;
-        int fair = 0xFFE8C46A;
-        int poor = 0xFFE86A6A;
+        int good = Theme.OK;
+        int fair = Theme.WARN;
+        int poor = Theme.LOCKED;
         int colour = lit >= 4 ? good : lit >= 2 ? fair : poor;
 
         for (int i = 0; i < 5; i++) {
@@ -182,7 +182,7 @@ public class ServerRow extends Button {
             int barY = y + 11 - barHeight;
             int shade = i < lit
                     ? MenuIcon.scaleAlpha(colour, alpha)
-                    : MenuIcon.scaleAlpha(0xFF332E55, alpha);
+                    : MenuIcon.scaleAlpha(Theme.TRACK, alpha);
             graphics.fill(barX, barY, barX + 4, y + 11, shade);
         }
     }

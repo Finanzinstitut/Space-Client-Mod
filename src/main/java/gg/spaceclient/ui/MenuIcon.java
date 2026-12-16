@@ -85,6 +85,8 @@ public class MenuIcon extends Button {
         int radius = size / 2 + Math.round(hover * 2f);
 
         // The plate: barely there at rest, lifting towards the accent on hover
+        // Always light ink: these sit on the main menu's wallpaper, which is
+        // a dark photograph on either palette
         int plate = blend(0x20FFFFFF, withAlpha(Theme.accent(), 0x55), hover);
         circle(graphics, centreX, centreY, radius, scaleAlpha(plate, alpha));
 

@@ -64,15 +64,14 @@ public class NavButton extends Button {
             // dimmed sat below the unselected fill and read as switched off.
             // A capsule. The picked one is simply lighter - a filled accent
             // chip beside five dark ones was the loudest thing on the screen.
-            int bg = pick > 0.02f
-                    ? 0xFF2E2E34
-                    : (hover > 0.02f ? Theme.CHIP_HOVER : Theme.CHIP);
+            // The picked chip is the accent, filled; the others are quiet
+            // until the pointer reaches them.
+            int idle = Ease.color(Theme.CHIP, Theme.CHIP_HOVER, hover);
+            int bg = Ease.color(idle, Theme.accent(), pick);
             Glass.flat(graphics, x1, y1, width, height, bg, height / 2);
 
-            // Without a shadow now: the label sits on a plate dark enough to
-            // carry plain text, and the shadow only muddied it.
-            graphics.text(font, text, x1 + (width - font.width(text)) / 2, y1 + (height - 8) / 2,
-                    pick > 0.5f ? Theme.TEXT : Theme.TEXT_DIM, false);
+            int ink = Ease.color(Ease.color(Theme.TEXT_DIM, Theme.TEXT, hover), Theme.TEXT_ON_ACCENT, pick);
+            graphics.text(font, text, x1 + (width - font.width(text)) / 2, y1 + (height - 8) / 2, ink, false);
             return;
         }
 

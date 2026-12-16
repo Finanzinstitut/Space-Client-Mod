@@ -199,7 +199,7 @@ public class ServerEditScreen extends Screen {
         if (!MenuWallpaper.draw(graphics, this.width, this.height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, this.width, this.height);
         }
-        graphics.fill(0, 0, this.width, this.height, 0x60000000);
+        graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
 
         int x = left();
         float appear = Ease.clamp01((System.currentTimeMillis() - openedAt) / 220f);
@@ -210,7 +210,7 @@ public class ServerEditScreen extends Screen {
         int top = cardTop() - rise;
         Glass.panel(graphics, x - 18, top, PANEL_W + 36, cardHeight(), Theme.PANEL, 10);
 
-        JupiterIcon.draw(graphics, x, top + 10, 24);
+        BrandMark.draw(graphics, x, top + 10, 24);
         graphics.text(this.font, title(mode).toUpperCase(java.util.Locale.ROOT),
                 x + 34, top + 14, Theme.CYAN, false);
         graphics.text(this.font, subtitle(), x + 34, top + 26, Theme.TEXT_DIM, false);

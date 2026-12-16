@@ -105,7 +105,7 @@ public class HostPlayersScreen extends Screen {
         // The same rounded plate as the client menu, not a box with a rule on top
         Glass.pill(graphics, left - 18, 20, PANEL_W + 36, this.height - 40, Theme.PANEL, 12);
 
-        JupiterIcon.draw(graphics, left, 34, 24);
+        BrandMark.draw(graphics, left, 34, 24);
         graphics.text(this.font, "PLAYERS", left + 34, 38, Theme.CYAN, false);
         graphics.text(this.font, players.size() + " connected",
                 left + 34, 50, Theme.TEXT_DIM, false);

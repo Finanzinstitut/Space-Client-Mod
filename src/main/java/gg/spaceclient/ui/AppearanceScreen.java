@@ -61,7 +61,19 @@ public class AppearanceScreen extends Screen {
                     settings.cycleBackground();
                     SpaceClient.getConfigManager().save();
                 }
-        ));
+        ).asAction());
+        y += ROW_H + GAP;
+
+        // Light or dark: the menus' palette, the same choice the launcher has
+        this.addRenderableWidget(new FlatButton(
+                left, y, PANEL_W, ROW_H,
+                () -> "Design: " + (Theme.dark() ? "Dark" : "Light"),
+                () -> false,
+                () -> {
+                    settings.toggleUiTheme();
+                    SpaceClient.getConfigManager().save();
+                }
+        ).asAction());
         y += ROW_H + GAP;
 
         // Opens a screen rather than cycling in place like the background does.
@@ -116,9 +128,9 @@ public class AppearanceScreen extends Screen {
         // The same rounded plate as the client menu, not a box with a rule on top
         Glass.pill(graphics, left - 18, 20, PANEL_W + 36, this.height - 40, Theme.PANEL, 12);
 
-        JupiterIcon.draw(graphics, left, 34, 24);
+        BrandMark.draw(graphics, left, 34, 24);
         graphics.text(this.font, "APPEARANCE", left + 34, 38, Theme.CYAN, false);
-        graphics.text(this.font, "Font, accent colour and menu background",
+        graphics.text(this.font, "Light or dark, font, accent colour and background",
                 left + 34, 50, Theme.TEXT_DIM, false);
         graphics.fill(left, 74, left + PANEL_W, 75, Theme.BORDER);
 

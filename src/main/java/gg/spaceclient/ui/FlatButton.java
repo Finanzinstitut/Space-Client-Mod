@@ -137,7 +137,7 @@ public class FlatButton extends Button {
         // The state is carried by how bright the plate is rather than by a
         // coloured outline: an outline on every button is what made the menu
         // read as a grid of boxes.
-        int background = on ? 0xF01E1E22 : (hovered ? 0xE6161619 : 0xCC0F0F12);
+        int background = on ? Theme.ROW_HOVER : (hovered ? Theme.ROW_HOVER : Theme.ROW);
         Glass.pill(graphics, x1, y1, this.width, this.height, background,
                 Math.min(10, this.height / 2));
 

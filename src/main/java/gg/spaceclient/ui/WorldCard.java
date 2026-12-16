@@ -63,7 +63,7 @@ public class WorldCard extends Button {
         int imageHeight = this.height - 30;
 
         Glass.panel(graphics, x1, y1, this.width, this.height,
-                Ease.color(0xC0100D2A, 0xE01A1550, hover), 8);
+                Ease.color(Theme.CARD, Theme.CARD_HOVER, hover), 8);
 
         if (placeholder) {
             drawPlaceholder(graphics, x1, y1, x2, y2, imageHeight);
@@ -84,11 +84,11 @@ public class WorldCard extends Button {
         }
 
         graphics.text(font, label, x1 + 8, textY,
-                Ease.color(0xFFF3F3F6, 0xFFFFFFFF, hover), false);
+                Ease.color(Theme.TEXT, Theme.LABEL_HOVER, hover), false);
 
         if (!detail.isEmpty()) {
             graphics.text(font, detail, x1 + 8, textY + font.lineHeight + 1,
-                    0xFF97979F, false);
+                    Theme.TEXT_DIM, false);
         }
 
         // The accent edge only on hover, so a row at rest stays calm
@@ -110,21 +110,21 @@ public class WorldCard extends Button {
             // No icon, or no usable texture call: a plain plate rather than a
             // hole, so the card still reads as a card
             graphics.fill(x1 + inset, y1 + inset,
-                    x1 + inset + width, y1 + imageHeight, 0xFF161619);
+                    x1 + inset + width, y1 + imageHeight, Theme.CARD_FOOT);
 
             var font = Minecraft.getInstance().font;
             String mark = "?";
             graphics.text(font, mark,
                     x1 + this.width / 2 - font.width(mark) / 2,
                     y1 + imageHeight / 2 - font.lineHeight / 2,
-                    0xFF4A4480, false);
+                    Theme.TEXT_DIM, false);
         }
     }
 
     private void drawPlaceholder(GuiGraphicsExtractor graphics,
                                  int x1, int y1, int x2, int y2, int imageHeight) {
         // A dashed outline, drawn as a run of short segments
-        int colour = Ease.color(0xFF3A3A40, Theme.CYAN, hover);
+        int colour = Ease.color(Theme.OFF, Theme.CYAN, hover);
         for (int x = x1 + 8; x < x2 - 8; x += 8) {
             graphics.fill(x, y1 + 6, Math.min(x + 4, x2 - 8), y1 + 7, colour);
             graphics.fill(x, y2 - 7, Math.min(x + 4, x2 - 8), y2 - 6, colour);

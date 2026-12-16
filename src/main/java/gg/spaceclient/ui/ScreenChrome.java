@@ -37,15 +37,16 @@ public final class ScreenChrome {
         // putting the main menu's picture up there made the game vanish the
         // moment you went one level deeper than the menu itself.
         if (net.minecraft.client.Minecraft.getInstance().level != null) {
-            graphics.fill(0, 0, width, height, 0x70000000);
+            graphics.fill(0, 0, width, height, Theme.SCRIM);
             return;
         }
         if (!MenuWallpaper.draw(graphics, width, height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, width, height);
         }
-        // A wash over the picture so white text stays readable wherever the
-        // drift happens to have put a bright patch.
-        graphics.fill(0, 0, width, height, 0x60000000);
+        // A wash over the picture so the text stays readable wherever the
+        // drift happens to have put a bright patch - near white on the light
+        // palette, so the screen reads as light and not as a grey photograph.
+        graphics.fill(0, 0, width, height, Theme.VEIL);
     }
 
     /**
@@ -61,12 +62,12 @@ public final class ScreenChrome {
         int x = (width - titleWidth) / 2;
 
         boolean scaled = Scale.push(graphics, x, 30, 2f);
-        graphics.text(font, title, scaled ? 0 : x, scaled ? 0 : 30, 0xFFFFFFFF, false);
+        graphics.text(font, title, scaled ? 0 : x, scaled ? 0 : 30, Theme.ink(0xFF), false);
         if (scaled) Scale.pop(graphics);
 
         if (subtitle == null || subtitle.isEmpty()) return;
         graphics.text(font, subtitle,
-                (width - font.width(subtitle)) / 2, 56, 0xFFB4B4BC, false);
+                (width - font.width(subtitle)) / 2, 56, Theme.TEXT_DIM, false);
     }
 
     /** Where the bottom row of buttons sits, measured from the bottom edge. */

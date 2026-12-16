@@ -114,7 +114,7 @@ public class KeyRow extends Button {
         int h = this.height;
 
         Glass.pill(graphics, x1, y1, w, h,
-                Ease.color(0xCC0F0F12, 0xE61C1C20, Math.max(hover, glow)), 8);
+                Ease.color(Theme.ROW, Theme.ROW_HOVER, Math.max(hover, glow)), 8);
 
         var font = Minecraft.getInstance().font;
 
@@ -131,7 +131,7 @@ public class KeyRow extends Button {
 
         int nameY = twoLines ? y1 + h / 2 - font.lineHeight - 1 : y1 + (h - font.lineHeight) / 2;
         graphics.text(font, ToggleRow.fit(font, name, textRoom), x1 + 14, nameY,
-                Ease.color(0xFFC8C8D0, 0xFFFFFFFF, Math.max(hover, glow)), false);
+                Ease.color(Theme.LABEL, Theme.LABEL_HOVER, Math.max(hover, glow)), false);
 
         if (twoLines) {
             graphics.text(font, ToggleRow.fit(font, description, textRoom),
@@ -139,7 +139,7 @@ public class KeyRow extends Button {
         }
 
         Glass.pill(graphics, chipX, chipY, chipW, chipH,
-                Ease.color(0xFF232327, Theme.accent(), glow), chipH / 2);
+                Ease.color(Theme.TRACK, Theme.accent(), glow), chipH / 2);
 
         graphics.text(font, shown,
                 chipX + (chipW - font.width(shown)) / 2,

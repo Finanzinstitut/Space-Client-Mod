@@ -3,7 +3,6 @@ package gg.spaceclient.render;
 import gg.spaceclient.net.Badges;
 import gg.spaceclient.ui.Ease;
 import gg.spaceclient.ui.Glass;
-import gg.spaceclient.ui.Theme;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -79,7 +78,7 @@ public final class RankToast {
         int textX = x + 12;
 
         graphics.text(font, "Rang aktualisiert", textX, y + 9,
-                scale(Theme.TEXT_DIM, ink), false);
+                scale(0xFF97979F, ink), false);
         graphics.text(font, shown.label(), textX, y + 22, scale(accent, ink), false);
 
         graphics.fill(x, y + 6, x + 3, y + HEIGHT - 6, scale(accent, ink));
