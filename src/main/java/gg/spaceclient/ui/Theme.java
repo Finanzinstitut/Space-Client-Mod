@@ -133,7 +133,7 @@ public final class Theme {
             TRACK = 0xFFBCC0CD;
             KNOB_OFF = 0xFFF0F1F5;
             ICON = 0xFF767B90;
-            SCRIM = 0x59000000;
+            SCRIM = 0x78B4B8C4;
             VEIL = 0xB8D3D6DF;
             WARN = 0xFFB45309;
             OK = 0xFF16A34A;
