@@ -3,8 +3,8 @@ package gg.spaceclient.ui;
 import gg.spaceclient.SpaceClient;
 
 /**
- * The interface's colours, in two palettes: light (the default, matching the
- * launcher) and dark.
+ * The interface's colours, in two palettes: a soft light one (the default:
+ * grey rather than white, so it does not glare over a game) and dark.
  *
  * The fields are not final on purpose. Every screen reads them while it draws,
  * so switching the palette is one call to {@link #apply} and the next frame is
@@ -106,35 +106,35 @@ public final class Theme {
             OK = 0xFF4ADE80;
             inkRgb = 0xFFFFFF;
         } else {
-            BG_DEEP = 0xFFF3F4F8;
-            BG_MID = 0xFFE9EBFF;
-            PANEL = 0xF8FFFFFF;
-            PANEL_ALT = 0xFFF7F8FB;
-            BORDER = 0xFFE5E7EF;
-            TEXT = 0xFF12131A;
-            TEXT_DIM = 0xFF6C7083;
-            OFF = 0xFFB4B8C8;
+            BG_DEEP = 0xFFDCDFE7;
+            BG_MID = 0xFFD2D5E8;
+            PANEL = 0xE8E2E5ED;
+            PANEL_ALT = 0xFFDADDE6;
+            BORDER = 0xFFC6CAD6;
+            TEXT = 0xFF15161D;
+            TEXT_DIM = 0xFF575C70;
+            OFF = 0xFF9A9FB2;
             LOCKED = 0xFFDC2626;
-            SIDEBAR = 0xFFF5F6FA;
-            SIDEBAR_PICK = 0x224F46E5;
-            CONTENT = 0xF8FFFFFF;
-            CARD = 0xFFF5F6FA;
-            CARD_HOVER = 0xFFECEEFF;
-            CHIP = 0xFFECEEF5;
-            CHIP_HOVER = 0xFFE1E4F2;
-            CHIP_BORDER = 0xFFD6D9E4;
-            CARD_FOOT = 0xFFEFF1F6;
-            BORDER_HOVER = 0xFFD0D4E2;
+            SIDEBAR = 0xFFDADDE6;
+            SIDEBAR_PICK = 0x334F46E5;
+            CONTENT = 0xF0E2E5ED;
+            CARD = 0xFFD5D8E1;
+            CARD_HOVER = 0xFFCBCFE4;
+            CHIP = 0xFFD1D4DE;
+            CHIP_HOVER = 0xFFC6CAD7;
+            CHIP_BORDER = 0xFFBCC0CE;
+            CARD_FOOT = 0xFFCFD2DB;
+            BORDER_HOVER = 0xFFB5BACA;
             TEXT_ON_ACCENT = 0xFFFFFFFF;
-            ROW = 0xFFF5F6FA;
-            ROW_HOVER = 0xFFECEEFF;
-            LABEL = 0xFF3C4050;
-            LABEL_HOVER = 0xFF12131A;
-            TRACK = 0xFFDADDE7;
-            KNOB_OFF = 0xFFFFFFFF;
-            ICON = 0xFF8D91A6;
-            SCRIM = 0x8CEEF0F6;
-            VEIL = 0xD9F1F2F7;
+            ROW = 0xFFD5D8E1;
+            ROW_HOVER = 0xFFCBCFE4;
+            LABEL = 0xFF282B38;
+            LABEL_HOVER = 0xFF101118;
+            TRACK = 0xFFBCC0CD;
+            KNOB_OFF = 0xFFF0F1F5;
+            ICON = 0xFF767B90;
+            SCRIM = 0x78B4B8C4;
+            VEIL = 0xB8D3D6DF;
             WARN = 0xFFB45309;
             OK = 0xFF16A34A;
             inkRgb = 0x12131A;
