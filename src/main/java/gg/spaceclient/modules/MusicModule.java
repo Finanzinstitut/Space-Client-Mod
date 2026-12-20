@@ -31,8 +31,6 @@ import java.util.Arrays;
  * puts real buttons over this element while a screen has the mouse.
  */
 public class MusicModule extends HudModule {
-    public static final int WIDTH = 200;
-    private static final int HEIGHT = 52;
 
     private final ModeSetting source = new ModeSetting(
             "source", "Source", "Which player to read",
@@ -118,7 +116,7 @@ public class MusicModule extends HudModule {
      */
     private final BooleanSetting lyrics = new BooleanSetting(
             "lyrics", "Lyrics",
-            "Show the current line under the track. Lyrics come from LRCLIB, "
+            "Show the lyrics in their own bar under the card, the sung word rippling. Lyrics come from LRCLIB, "
                     + "a community database - they are not licensed, and enabling "
                     + "this shares one line with other players. Spotify only.", false);
 
@@ -194,7 +192,18 @@ public class MusicModule extends HudModule {
     public int getWidth() { return WIDTH; }
 
     @Override
-    public int getHeight() { return HEIGHT; }
+    public int getHeight() { return lyricBar() ? CARD_H + BAR_GAP + BAR_H : CARD_H; }
+
+    /** Whether the lyric bar sits under the card right now. */
+    private boolean lyricBar() {
+        if (!lyrics.get()) return false;
+        return !track().isEmpty() || editing();
+    }
+
+    private boolean editing() {
+        return mc.gui != null
+                && gg.spaceclient.compat.Screens.current() instanceof gg.spaceclient.ui.HudEditorScreen;
+    }
 
     // ---------------- look ----------------
 
@@ -208,17 +217,16 @@ public class MusicModule extends HudModule {
     public record Palette(int plate, int accent, int title, int sub, int track) {}
 
     private static final Palette SPOTIFY =
-            new Palette(0xB8101014, 0xFF1DB954, 0xFFFFFFFF, 0xFFB4B4B8, 0x55FFFFFF);
+            new Palette(0xD00E0F13, 0xFF1ED760, 0xFFFFFFFF, 0xFFA7A9B2, 0x40FFFFFF);
     private static final Palette AMAZON =
-            new Palette(0xB80C141C, 0xFF4CC8F4, 0xFFFFFFFF, 0xFFA3BACB, 0x55BFE6FF);
+            new Palette(0xD00B121A, 0xFF4CC8F4, 0xFFFFFFFF, 0xFFA3BACB, 0x40BFE6FF);
 
     public Palette palette(NowPlaying playing) {
         if (theme.is("PLAYER") && !playing.isEmpty()) {
             return playing.source().equals("Spotify") ? SPOTIFY : AMAZON;
         }
-        // Your own colours, on the plate the HUD settings give every element
         return new Palette(super.plateColour(), accentColor.get(),
-                titleColor.get(), artistColor.get(), 0x55FFFFFF);
+                titleColor.get(), artistColor.get(), 0x40FFFFFF);
     }
 
     @Override
@@ -226,137 +234,231 @@ public class MusicModule extends HudModule {
         return palette(track()).plate();
     }
 
-    /** A rounded card, like the players' own widgets - not a capsule. */
-    @Override
-    protected int plateRadius(int plateHeight) { return 12; }
+    // Layout, in the element's own units:
+    //
+    //   +--------+  Title                     |<  >  >|
+    //   | cover  |  Artist
+    //   |    ▮▮▮ |  ━━━━━━━━━━━━━━━━━──────────────
+    //   +--------+  0:56                      -1:04
+    //
+    //   ( lyric line, the sung word rippling )        <- its own bar
+    public static final int WIDTH = 214;
+    private static final int CARD_H = 58;
+    private static final int BAR_GAP = 4;
+    private static final int BAR_H = 18;
+    private static final int PAD = 8;
+    private static final int COVER = CARD_H - PAD * 2;
+    private static final int TEXT_X = PAD + COVER + 9;
+
+    /** Size of one control button, and the gap between them. */
+    public static final int CONTROL = 12;
+    public static final int CONTROL_GAP = 3;
+
+    /** Where the first control sits, from the element's corner. */
+    public static int controlsX() { return WIDTH - PAD - (CONTROL * 3 + CONTROL_GAP * 2); }
+    public static int controlsY() { return PAD; }
 
     /**
-     * Nothing at all while nothing plays, when that is what was asked for -
-     * the plate used to stay behind as an empty box. Except in the HUD
-     * editor, where an element you cannot see is an element you cannot place.
+     * The card and, under it, the lyric bar - two plates, not one, so the
+     * lyrics read as their own strip. Nothing at all while nothing plays when
+     * that is what was asked for, except in the HUD editor.
      */
     @Override
     public void draw(GuiGraphicsExtractor graphics, int x, int y) {
-        boolean editing = mc.gui != null
-                && gg.spaceclient.compat.Screens.current() instanceof gg.spaceclient.ui.HudEditorScreen;
-        if (!shouldDraw() && !editing) return;
-        super.draw(graphics, x, y);
+        if (!shouldDraw() && !editing()) return;
+        float scale = getScale();
+        boolean scaled = scale != 1.0f && gg.spaceclient.ui.Scale.push(graphics, x, y, scale);
+        int dx = scaled ? 0 : x;
+        int dy = scaled ? 0 : y;
+        try {
+            NowPlaying playing = track();
+            Palette colours = palette(playing);
+            if (showsBackground()) {
+                gg.spaceclient.ui.Glass.plate(graphics, dx, dy, WIDTH, CARD_H, colours.plate(), 14);
+            }
+            renderCard(graphics, dx, dy, playing, colours);
+            if (lyricBar()) {
+                int by = dy + CARD_H + BAR_GAP;
+                if (showsBackground()) {
+                    gg.spaceclient.ui.Glass.plate(graphics, dx, by, WIDTH, BAR_H, colours.plate(), BAR_H / 2);
+                }
+                renderLyrics(graphics, dx, by, playing, colours);
+            }
+        } finally {
+            if (scaled) gg.spaceclient.ui.Scale.pop(graphics);
+        }
     }
-
-    // Layout, in the element's own units:
-    //
-    //   +-------+ ■ PLAYING
-    //   | cover | Title
-    //   |       | Artist
-    //   +-------+ ♪ lyric line
-    //             ━━━━━━━━━━━━━━━━──────   ⏮ ⏯ ⏭
-    //             0:56 / 2:00
-    private static final int COVER = 40;
-    private static final int TEXT_X = COVER + 6;
-    private static final int ROW_Y = COVER + 3;
-
-    /** Size of one control square, and the gap between them. */
-    public static final int CONTROL = 11;
-    public static final int CONTROL_GAP = 2;
-
-    /** Where the first control square sits, from the element's corner. */
-    public static int controlsX() { return WIDTH - (CONTROL * 3 + CONTROL_GAP * 2); }
-    public static int controlsY() { return ROW_Y; }
 
     @Override
     public void render(GuiGraphicsExtractor graphics, int x, int y) {
-        NowPlaying playing = track();
-        boolean idle = playing.isEmpty();
-        Palette colours = palette(playing);
+        // Drawn by draw(), which owns both plates
+    }
 
-        // Cover, or a record in its place while there is none
+    private void renderCard(GuiGraphicsExtractor graphics, int x, int y, NowPlaying playing, Palette colours) {
+        boolean idle = playing.isEmpty();
+        long now = System.currentTimeMillis();
+
+        // Cover, or a record while there is none
+        int cx = x + PAD, cy = y + PAD;
         Identifier cover = showCover.get() ? Cover.texture(playing) : null;
         boolean drewCover = cover != null
-                && gg.spaceclient.ui.Textures.draw(graphics, cover, x, y, COVER, COVER);
+                && gg.spaceclient.ui.Textures.draw(graphics, cover, cx, cy, COVER, COVER);
         if (!drewCover) {
-            graphics.fill(x, y, x + COVER, y + COVER, 0xFF1C1C20);
-            drawRecord(graphics, x + (COVER - 28) / 2, y + (COVER - 28) / 2, 28, colours.accent());
+            gg.spaceclient.ui.Glass.flat(graphics, cx, cy, COVER, COVER, 0xFF1A1B22, 6);
+            drawRecord(graphics, cx + (COVER - 30) / 2, cy + (COVER - 30) / 2, 30, colours.accent());
+        }
+
+        // A level meter in the cover's corner: moving while it plays, flat
+        // while it is paused - the state without a word for it
+        if (!idle) {
+            int mx = cx + COVER - 15, my = cy + COVER - 12;
+            gg.spaceclient.ui.Glass.flat(graphics, mx, my, 13, 10, 0xC0000000, 3);
+            for (int b = 0; b < 3; b++) {
+                float level = playing.playing()
+                        ? 0.35f + 0.65f * (0.5f + 0.5f * (float) Math.sin(now / (150.0 + b * 37) + b * 1.9))
+                        : 0.25f;
+                int h = Math.max(1, Math.round(6 * level));
+                int bx = mx + 2 + b * 4;
+                graphics.fill(bx, my + 8 - h, bx + 2, my + 8, colours.accent());
+            }
         }
 
         int textX = x + TEXT_X;
-        int room = WIDTH - TEXT_X;
-
-        // Status: a small square and a word, in the accent while playing
-        String state = idle ? "IDLE" : playing.playing() ? "PLAYING" : "PAUSED";
-        int stateColour = !idle && playing.playing() ? colours.accent() : 0xFF8A8A8E;
-        graphics.fill(textX, y + 2, textX + 3, y + 5, stateColour);
-        String stateText = state;
-        if (showSource.get() && !idle) {
-            stateText += "  \u00B7  " + (playing.source().equals("Spotify") ? "SPOTIFY" : "AMAZON MUSIC");
-        }
-        small(graphics, stateText, textX + 5, y + 1, stateColour);
+        int controlsLeft = x + controlsX();
+        int titleRoom = controlsLeft - 6 - textX;
 
         String title = idle ? "Nothing playing" : playing.title();
         String subtitle = idle
                 ? MusicWatcher.status()
                 : playing.artist().isEmpty() ? playing.source() : playing.artist();
 
-        String shownTitle = trimBold(title, room);
         graphics.text(mc.font,
-                net.minecraft.network.chat.Component.literal(shownTitle)
+                net.minecraft.network.chat.Component.literal(trimBold(title, titleRoom))
                         .withStyle(net.minecraft.ChatFormatting.BOLD),
-                textX, y + 9, colours.title(), false);
-        graphics.text(mc.font, trim(subtitle, room), textX, y + 20, colours.sub(), false);
+                textX, y + PAD + 1, colours.title(), false);
+        graphics.text(mc.font, trim(subtitle, titleRoom), textX, y + PAD + 12, colours.sub(), false);
+
+        if (!idle) {
+            int bx = x + controlsX(), by = y + controlsY();
+            drawControl(graphics, bx, by, CONTROL, 0, playing.playing(), colours, false);
+            drawControl(graphics, bx + CONTROL + CONTROL_GAP, by, CONTROL, 1, playing.playing(), colours, false);
+            drawControl(graphics, bx + (CONTROL + CONTROL_GAP) * 2, by, CONTROL, 2, playing.playing(), colours, false);
+        }
 
         double position = idle ? -1 : MediaSession.position();
         double duration = idle ? -1 : MediaSession.duration();
-
-        if (lyrics.get() && !idle) {
-            Lyrics.Moment moment = position < 0 ? Lyrics.Moment.NONE
-                    : Lyrics.moment(playing.artist(), playing.title(), position);
-            if (!moment.isEmpty()) {
-                drawLyric(graphics, moment, textX, y, room, colours.accent());
-            } else {
-                // Said rather than left blank: LRCLIB being down looked the
-                // same as the lyrics feature being broken
-                String why = Lyrics.unavailable(playing.artist(), playing.title());
-                if (!why.isEmpty()) small(graphics, trim(why, (int) (room / SMALL)), textX, y + 32, TO_COME);
-            }
-        }
-
-        // Bottom row: bar and time on the left, the three controls on the right
-        int barRight = x + controlsX() - 6;
+        int barX = textX, barW = x + WIDTH - PAD - textX, barY = y + CARD_H - PAD - 13;
         if (showProgress.get() && position >= 0 && duration > 0) {
-            int barW = barRight - textX;
-            int filled = (int) Math.round(barW * Math.min(1.0, position / duration));
-            // A rounded track with the played part in the accent
-            gg.spaceclient.ui.Glass.flat(graphics, textX, y + ROW_Y + 1, barRight - textX, 3, colours.track(), 1);
-            if (filled >= 3) {
-                gg.spaceclient.ui.Glass.flat(graphics, textX, y + ROW_Y + 1, filled, 3, colours.accent(), 1);
+            float done = (float) Math.min(1.0, position / duration);
+            int filled = Math.round(barW * done);
+            gg.spaceclient.ui.Glass.flat(graphics, barX, barY, barW, 3, colours.track(), 1);
+            if (filled >= 2) gg.spaceclient.ui.Glass.flat(graphics, barX, barY, filled, 3, colours.accent(), 1);
+            // The play head: a dot that sits on the bar
+            int head = barX + Math.max(2, filled);
+            gg.spaceclient.ui.Glass.flat(graphics, head - 3, barY - 2, 7, 7, 0xFFFFFFFF, 3);
+
+            small(graphics, clock(position), barX, barY + 7, colours.sub());
+            String left = "-" + clock(Math.max(0, duration - position));
+            small(graphics, left, barX + barW - Math.round(mc.font.width(left) * SMALL), barY + 7, colours.sub());
+            if (showSource.get()) {
+                String from = playing.source();
+                int fw = Math.round(mc.font.width(from) * SMALL);
+                small(graphics, from, barX + (barW - fw) / 2, barY + 7, colours.accent());
             }
-
-            String time = clock(position) + " / " + clock(duration);
-            small(graphics, time, textX, y + ROW_Y + 6, colours.sub());
-        }
-
-        if (!idle) {
-            int cx = x + controlsX();
-            int cy = y + controlsY();
-            drawControl(graphics, cx, cy, CONTROL, 0, playing.playing(), colours, false);
-            drawControl(graphics, cx + CONTROL + CONTROL_GAP, cy, CONTROL, 1, playing.playing(), colours, false);
-            drawControl(graphics, cx + (CONTROL + CONTROL_GAP) * 2, cy, CONTROL, 2, playing.playing(), colours, false);
+        } else if (!idle) {
+            small(graphics, playing.playing() ? "Playing" : "Paused", barX, barY + 7, colours.sub());
         }
     }
 
     /**
-     * One control square: 0 previous, 1 play or pause, 2 next.
+     * The lyric bar: the line centred, the words already sung bright, those to
+     * come dim, and the word being sung lit letter by letter - a wave runs
+     * across it at the singer's pace, each letter lifting and taking the accent
+     * as the wave passes.
+     */
+    private void renderLyrics(GuiGraphicsExtractor graphics, int x, int y, NowPlaying playing, Palette colours) {
+        boolean idle = playing.isEmpty();
+        Lyrics.Moment moment = Lyrics.Moment.NONE;
+        if (!idle) {
+            double position = MediaSession.position();
+            if (position >= 0) moment = Lyrics.moment(playing.artist(), playing.title(), position);
+        }
+
+        int room = WIDTH - 20;
+        int midY = y + (BAR_H - 8) / 2 + 1;
+        if (moment.isEmpty()) {
+            String why = idle ? "Lyrics appear here" : Lyrics.unavailable(playing.artist(), playing.title());
+            if (why.isEmpty()) why = "\u266A";
+            String shown = trim(why, (int) (room / SMALL));
+            int w = Math.round(mc.font.width(shown) * SMALL);
+            small(graphics, shown, x + (WIDTH - w) / 2, midY + 1, TO_COME);
+            return;
+        }
+
+        String line = moment.text();
+        float fit = Math.min(1f, room / (float) Math.max(1, mc.font.width(line)));
+        float size = Math.max(0.62f, fit);
+        if (mc.font.width(line) * size > room) {
+            // Still too long at the smallest size: keep the sung word in view
+            int keepFrom = Math.max(0, Math.min(moment.hasWord() ? moment.wordStart() - 12 : 0, line.length() - 1));
+            line = (keepFrom > 0 ? "\u2026" : "") + line.substring(keepFrom);
+            int shift = keepFrom > 0 ? keepFrom - 1 : 0;
+            moment = new Lyrics.Moment(line, moment.wordStart() - shift, moment.wordEnd() - shift, moment.wordProgress());
+            while (line.length() > 2 && mc.font.width(line) * size > room) line = line.substring(0, line.length() - 1);
+        }
+
+        float total = mc.font.width(line) * size;
+        float cursor = x + (WIDTH - total) / 2f;
+        float baseY = y + (BAR_H - 8 * size) / 2f;
+        long now = System.currentTimeMillis();
+        int ws = moment.hasWord() ? moment.wordStart() : -1;
+        int we = moment.hasWord() ? moment.wordEnd() : -1;
+        int letters = Math.max(1, we - ws);
+        float wave = moment.wordProgress() * (letters + 1.5f) - 0.75f;   // where the crest is, in letters
+
+        for (int i = 0; i < line.length(); i++) {
+            String ch = String.valueOf(line.charAt(i));
+            float lift = 0f;
+            int colour;
+            if (ws < 0) {
+                colour = SUNG;
+            } else if (i < ws) {
+                colour = SUNG;
+            } else if (i >= we) {
+                colour = TO_COME;
+            } else {
+                float k = i - ws;
+                float d = wave - k;                       // > 0: the wave has passed this letter
+                float crest = (float) Math.exp(-(d * d) / 0.9f);
+                lift = 2.2f * crest + 0.5f * (float) Math.sin(now / 140.0 + k * 0.9);
+                float lit = Math.max(0f, Math.min(1f, d + 0.5f));
+                colour = gg.spaceclient.ui.Ease.color(0xFFC9CAD2, colours.accent() | 0xFF000000, Math.max(lit, crest));
+            }
+            graphics.pose().pushMatrix();
+            try {
+                graphics.pose().translate(cursor, baseY - lift);
+                graphics.pose().scale(size, size);
+                graphics.text(mc.font, ch, 0, 0, colour, false);
+            } finally {
+                graphics.pose().popMatrix();
+            }
+            cursor += mc.font.width(ch) * size;
+        }
+    }
+
+    /**
+     * One round control button: 0 previous, 1 play or pause, 2 next.
      *
      * Public because the chat puts real, clickable buttons over these, and
      * they have to look exactly like what they cover.
      */
     public static void drawControl(GuiGraphicsExtractor graphics, int x, int y, int size,
                                    int kind, boolean playing, Palette colours, boolean hovered) {
-        int base = kind == 1 ? colours.accent() : 0x40FFFFFF;
-        if (hovered) base = kind == 1 ? (base & 0x00FFFFFF) | 0xC0000000 : 0x66FFFFFF;
-        // Round, glass buttons, as on the players' own widgets
-        gg.spaceclient.ui.Glass.flat(graphics, x, y, size, size, base, size / 2);
+        int base = kind == 1 ? 0xFFFFFFFF : (hovered ? 0x40FFFFFF : 0x00FFFFFF);
+        if (kind == 1 && hovered) base = colours.accent();
+        if (((base >>> 24) & 0xFF) > 0) gg.spaceclient.ui.Glass.flat(graphics, x, y, size, size, base, size / 2);
 
-        int glyph = kind == 1 ? 0xFF0B0B0C : 0xFFE8E8E8;
+        int glyph = kind == 1 ? 0xFF0B0B0C : (hovered ? 0xFFFFFFFF : 0xFFD8D9E0);
         int inner = Math.max(5, size - 6);
         int gx = x + (size - inner) / 2;
         int gy = y + (size - inner) / 2;
@@ -393,88 +495,9 @@ public class MusicModule extends HudModule {
         }
     }
 
-    /**
-     * The lyric line, whole.
-     *
-     * It used to be cut to the card's width with "..", which on a long line
-     * left most of the words off - the one thing the line is there for. Now a
-     * line that does not fit is drawn smaller, and if it still does not fit it
-     * is wrapped onto a second small line in the same space.
-     */
-    private void drawLyric(GuiGraphicsExtractor graphics, Lyrics.Moment moment, int x, int y,
-                           int room, int accent) {
-        // The note in front shifts every character position by two
-        String line = "\u266A " + moment.text();
-        int wordStart = moment.hasWord() ? moment.wordStart() + 2 : -1;
-        int wordEnd = moment.hasWord() ? moment.wordEnd() + 2 : -1;
-
-        if (mc.font.width(line) <= room) {
-            sung(graphics, line, 0, line.length(), wordStart, wordEnd, x, y + 31, 1f, accent);
-            return;
-        }
-
-        int smallRoom = (int) (room / SMALL);
-        if (mc.font.width(line) <= smallRoom) {
-            sung(graphics, line, 0, line.length(), wordStart, wordEnd, x, y + 32, SMALL, accent);
-            return;
-        }
-
-        // Two small lines, broken between words
-        int split = line.length();
-        int lastSpace = -1;
-        for (int i = 0; i < line.length(); i++) {
-            if (line.charAt(i) != ' ') continue;
-            if (mc.font.width(line.substring(0, i)) > smallRoom && lastSpace > 0) { split = lastSpace; break; }
-            lastSpace = i;
-        }
-        if (split == line.length() && mc.font.width(line) > smallRoom && lastSpace > 0) split = lastSpace;
-
-        sung(graphics, line, 0, split, wordStart, wordEnd, x, y + 29, SMALL, accent);
-        if (split < line.length()) {
-            // Whatever still does not fit is left off the end of the second line
-            int end = line.length();
-            while (end > split + 1 && mc.font.width(line.substring(split + 1, end)) > smallRoom) end--;
-            sung(graphics, line, split + 1, end, wordStart, wordEnd, x, y + 36, SMALL, accent);
-        }
-    }
-
-    /** Words already sung, the word being sung, and the ones still to come. */
-    private static final int SUNG = 0xFFE6E6E6;
-    private static final int TO_COME = 0xFF8E8E96;
-
-    /**
-     * Draws part of a lyric line - from `from` to `to` - with the word being
-     * sung picked out: what came before it bright, the word in the accent
-     * colour, what follows dimmed. Without a word the whole part is bright.
-     */
-    private void sung(GuiGraphicsExtractor graphics, String line, int from, int to,
-                      int wordStart, int wordEnd, int x, int y, float scale, int accent) {
-        if (to <= from) return;
-        graphics.pose().pushMatrix();
-        try {
-            graphics.pose().translate(x, y);
-            if (scale != 1f) graphics.pose().scale(scale, scale);
-
-            String part = line.substring(from, to);
-            if (wordStart < 0 || wordEnd <= from || wordStart >= to) {
-                graphics.text(mc.font, part, 0, 0, wordStart >= to ? TO_COME : SUNG, false);
-                return;
-            }
-            int a = Math.max(from, wordStart);
-            int b = Math.min(to, wordEnd);
-            String before = line.substring(from, a);
-            String word = line.substring(a, b);
-            String after = line.substring(b, to);
-            int cursor = 0;
-            graphics.text(mc.font, before, cursor, 0, SUNG, false);
-            cursor += mc.font.width(before);
-            graphics.text(mc.font, word, cursor, 0, accent | 0xFF000000, false);
-            cursor += mc.font.width(word);
-            graphics.text(mc.font, after, cursor, 0, TO_COME, false);
-        } finally {
-            graphics.pose().popMatrix();
-        }
-    }
+    /** Words already sung and the ones still to come. */
+    private static final int SUNG = 0xFFF2F2F5;
+    private static final int TO_COME = 0xFF7F8190;
 
     /** Minutes and seconds, the way every player shows them. */
     private static String clock(double seconds) {
@@ -484,7 +507,7 @@ public class MusicModule extends HudModule {
 
     private static final float SMALL = 0.75f;
 
-    /** Text at three quarters size, for the status and the time. */
+    /** Text at three quarters size, for the times and notes. */
     private void small(GuiGraphicsExtractor graphics, String text, int x, int y, int colour) {
         graphics.pose().pushMatrix();
         try {
@@ -515,20 +538,16 @@ public class MusicModule extends HudModule {
         int radius = size / 2;
         int cx = x + radius;
         int cy = y + radius;
-
         for (int row = 0; row < size; row++) {
             int dy = row - radius;
             double half = Math.sqrt(Math.max(0, radius * radius - dy * dy));
             if (half < 0.5) continue;
-
             int x1 = (int) Math.round(cx - half);
             int x2 = (int) Math.round(cx + half);
-            graphics.fill(x1, y + row, x2, y + row + 1, 0xFF1A1A22);
+            graphics.fill(x1, y + row, x2, y + row + 1, 0xFF101016);
         }
-
-        // Label in the middle and a highlight ring, so it reads as a record
-        graphics.fill(cx - 3, cy - 3, cx + 3, cy + 3, label);
-        graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFF1A1A22);
+        graphics.fill(cx - 4, cy - 4, cx + 4, cy + 4, label);
+        graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFF101016);
     }
 
     private String trim(String text, int room) {

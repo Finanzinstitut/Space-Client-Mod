@@ -58,7 +58,7 @@ public class ClientSettings {
      * to watch a HUD element change as you switch it. Scaling the menu alone
      * leaves everything else at the size the player chose.
      */
-    public static final int[] MENU_SCALES = {100, 85, 70};
+    public static final int[] MENU_SCALES = {100, 85, 60, 70};
 
     private int menuScale = 100;
 

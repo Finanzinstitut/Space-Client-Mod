@@ -24,36 +24,39 @@ public final class UiScale {
     private UiScale() {}
 
     /**
-     * The canvas height the menu-size setting asks for. Smaller canvas, bigger
-     * menu. The stored values are the old percentages: 100 normal, 85 small,
-     * 70 large.
-     */
-    private static float canvasHeight() {
-        int setting = gg.spaceclient.SpaceClient.getSettings() == null
-                ? 100 : gg.spaceclient.SpaceClient.getSettings().menuScale();
-        if (setting >= 100) return 400f;
-        if (setting >= 85) return 480f;
-        return 330f;
-    }
-
-    /**
-     * Pixels per unit for the Space Client screens. A whole number wherever
-     * there is room for at least two, so the font stays sharp (2 at 1080p, 3
-     * at 1440p); between one and two it may be a fraction, or a laptop screen
-     * would get either a giant menu or a tiny one.
+     * Pixels per unit for the Space Client screens.
+     *
+     * Normal is the largest whole number that leaves about 400 units of height
+     * (2 at 1080p, 3 at 1440p), so the font stays sharp. The other sizes are
+     * steps away from that, not other canvas heights: a canvas height was
+     * floored to the same whole number as Normal on most screens, which is why
+     * "Small" used to look exactly like "Normal".
      */
     public static float pixels() {
         var window = Minecraft.getInstance().getWindow();
-        float tall = canvasHeight();
-        float p = Math.min(window.getHeight() / tall, window.getWidth() / (tall * 16f / 9f));
-        if (p >= 2f) return (float) Math.floor(p);
+        float fit = Math.min(window.getHeight() / 400f, window.getWidth() / (400f * 16f / 9f));
+        float normal = fit >= 2f ? (float) Math.floor(fit) : Math.max(1f, fit);
+        int setting = gg.spaceclient.SpaceClient.getSettings() == null
+                ? 100 : gg.spaceclient.SpaceClient.getSettings().menuScale();
+        float p = switch (setting) {
+            case 85 -> normal * 0.8f;                                    // Small
+            case 60 -> normal * 0.65f;                                   // Tiny
+            case 70 -> Math.min(normal + 1f, window.getHeight() / 330f); // Large
+            default -> normal;
+        };
+        // Quarter steps: fine enough to differ, coarse enough to stay tidy
+        p = Math.round(p * 4f) / 4f;
         return Math.max(1f, p);
     }
 
     /** The name of the current size, for the menu. */
     public static String sizeName() {
-        int setting = gg.spaceclient.SpaceClient.getSettings().menuScale();
-        return setting >= 100 ? "Normal" : setting >= 85 ? "Small" : "Large";
+        return switch (gg.spaceclient.SpaceClient.getSettings().menuScale()) {
+            case 85 -> "Small";
+            case 60 -> "Tiny";
+            case 70 -> "Large";
+            default -> "Normal";
+        };
     }
 
     /** How much smaller than the game's scale: 1 when they agree. */
