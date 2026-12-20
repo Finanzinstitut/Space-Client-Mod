@@ -1,0 +1,32 @@
+{
+  "_comment": [
+    "The same face as the font pack, for Space Client's own menus: they are drawn",
+    "at their own scale, so their glyphs are rasterised at that scale (FontResolutionMixin",
+    "reads oversample 2.0 as 'menu scale'; the pack's 1.0 means 'game GUI scale')."
+  ],
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "spaceclient:inter.ttf",
+      "size": 9.5,
+      "oversample": 2.0,
+      "shift": [
+        0.0,
+        0.0
+      ],
+      "skip": []
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    }
+  ]
+}

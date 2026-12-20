@@ -42,7 +42,8 @@
     "MouseScaleMixin",
     "PlayerModelEmoteMixin",
     "FontSmoothMixin",
-    "FontResolutionMixin"
+    "FontResolutionMixin",
+    "FontMenuMixin"
   ],
   "injectors": {
     "defaultRequire": 0

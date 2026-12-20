@@ -152,6 +152,7 @@ public final class FontPacks {
 
     /** The GUI scale the TrueType glyphs were last rasterised for; 0 before the first load. */
     private static volatile int builtScale = 0;
+    private static volatile float builtMenuScale = 0f;
     private static int scaleChangedTicks = 0;
 
     /** Whether the font picked is an outline font, drawn smoothly rather than pixel for pixel. */
@@ -180,6 +181,26 @@ public final class FontPacks {
         return scale;
     }
 
+    /** The same for Space Client's menus, which are drawn at their own scale. */
+    public static float menuRasterScale() {
+        float scale = gg.spaceclient.ui.UiScale.pixels();
+        builtMenuScale = scale;
+        return scale;
+    }
+
+    /**
+     * The font the menus draw their text in while an outline font is picked,
+     * or null: the same face, rasterised at the menus' scale.
+     */
+    public static net.minecraft.resources.Identifier menuFont() {
+        var settings = SpaceClient.getSettings();
+        if (settings == null) return null;
+        String file = FontStyle.byId(settings.fontStyle()).file();
+        if ("inter".equals(file)) return net.minecraft.resources.Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "ui_inter");
+        if ("opensans".equals(file)) return net.minecraft.resources.Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "ui_opensans");
+        return null;
+    }
+
     /**
      * Rebuilds the glyphs once the GUI scale has settled on a new value (a
      * changed setting, a window moved to another monitor), so they stay sharp.
@@ -188,12 +209,14 @@ public final class FontPacks {
     public static void tick() {
         if (builtScale == 0 || !smoothText()) { scaleChangedTicks = 0; return; }
         Minecraft mc = Minecraft.getInstance();
-        if (guiScale() == builtScale) { scaleChangedTicks = 0; return; }
+        boolean menuChanged = builtMenuScale > 0 && gg.spaceclient.ui.UiScale.pixels() != builtMenuScale;
+        if (guiScale() == builtScale && !menuChanged) { scaleChangedTicks = 0; return; }
         // Two seconds of the same new scale: not a window still being dragged
         if (++scaleChangedTicks < 40) return;
         scaleChangedTicks = 0;
         builtScale = guiScale();
-        SpaceClient.LOGGER.info("GUI scale is now {}, redrawing the font for it", builtScale);
+        builtMenuScale = gg.spaceclient.ui.UiScale.pixels();
+        SpaceClient.LOGGER.info("GUI scale is now {} (menus {}), redrawing the font for it", builtScale, builtMenuScale);
         mc.reloadResourcePacks();
     }
 
