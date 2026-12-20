@@ -332,9 +332,7 @@ public class MusicModule extends HudModule {
                 ? MusicWatcher.status()
                 : playing.artist().isEmpty() ? playing.source() : playing.artist();
 
-        graphics.text(mc.font,
-                net.minecraft.network.chat.Component.literal(trimBold(title, titleRoom))
-                        .withStyle(net.minecraft.ChatFormatting.BOLD),
+        graphics.text(mc.font, gg.spaceclient.render.HudText.bold(trimBold(title, titleRoom)),
                 textX, y + PAD + 1, colours.title(), false);
         graphics.text(mc.font, trim(subtitle, titleRoom), textX, y + PAD + 12, colours.sub(), false);
 
@@ -396,18 +394,18 @@ public class MusicModule extends HudModule {
         }
 
         String line = moment.text();
-        float fit = Math.min(1f, room / (float) Math.max(1, mc.font.width(line)));
+        float fit = Math.min(1f, room / Math.max(1f, gg.spaceclient.render.HudText.width(mc.font, line)));
         float size = Math.max(0.62f, fit);
-        if (mc.font.width(line) * size > room) {
+        if (gg.spaceclient.render.HudText.width(mc.font, line) * size > room) {
             // Still too long at the smallest size: keep the sung word in view
             int keepFrom = Math.max(0, Math.min(moment.hasWord() ? moment.wordStart() - 12 : 0, line.length() - 1));
             line = (keepFrom > 0 ? "\u2026" : "") + line.substring(keepFrom);
             int shift = keepFrom > 0 ? keepFrom - 1 : 0;
             moment = new Lyrics.Moment(line, moment.wordStart() - shift, moment.wordEnd() - shift, moment.wordProgress());
-            while (line.length() > 2 && mc.font.width(line) * size > room) line = line.substring(0, line.length() - 1);
+            while (line.length() > 2 && gg.spaceclient.render.HudText.width(mc.font, line) * size > room) line = line.substring(0, line.length() - 1);
         }
 
-        float total = mc.font.width(line) * size;
+        float total = gg.spaceclient.render.HudText.width(mc.font, line) * size;
         float cursor = x + (WIDTH - total) / 2f;
         float baseY = y + (BAR_H - 8 * size) / 2f;
         long now = System.currentTimeMillis();
@@ -442,7 +440,7 @@ public class MusicModule extends HudModule {
             } finally {
                 graphics.pose().popMatrix();
             }
-            cursor += mc.font.width(ch) * size;
+            cursor += gg.spaceclient.render.HudText.width(mc.font, ch) * size;
         }
     }
 
@@ -509,14 +507,7 @@ public class MusicModule extends HudModule {
 
     /** Text at three quarters size, for the times and notes. */
     private void small(GuiGraphicsExtractor graphics, String text, int x, int y, int colour) {
-        graphics.pose().pushMatrix();
-        try {
-            graphics.pose().translate(x, y);
-            graphics.pose().scale(SMALL, SMALL);
-            graphics.text(mc.font, text, 0, 0, colour, false);
-        } finally {
-            graphics.pose().popMatrix();
-        }
+        gg.spaceclient.render.HudText.small(graphics, mc.font, text, x, y, colour);
     }
 
     /** Like trim, measured in bold, which is a pixel wider per character. */
@@ -529,8 +520,7 @@ public class MusicModule extends HudModule {
     }
 
     private int boldWidth(String text) {
-        return mc.font.width(net.minecraft.network.chat.Component.literal(text)
-                .withStyle(net.minecraft.ChatFormatting.BOLD));
+        return mc.font.width(gg.spaceclient.render.HudText.bold(text));
     }
 
     /** A small record, drawn from rings so no texture has to load. */

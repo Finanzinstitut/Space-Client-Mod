@@ -1,0 +1,31 @@
+{
+  "_comment": [
+    "Inter SemiBold: a real bold for titles, instead of the game's trick of drawing a glyph twice.",
+    "oversample 1.0: FontResolutionMixin rasterises it at the game's GUI scale."
+  ],
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "spaceclient:inter_bold.ttf",
+      "size": 9.5,
+      "oversample": 1.0,
+      "shift": [
+        0.0,
+        0.0
+      ],
+      "skip": []
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    }
+  ]
+}
