@@ -118,12 +118,24 @@ public final class Backdrop {
                 "textures/gui/backdrop/" + file + ".png");
     }
 
+    /**
+     * On the light palette, the sheet a screen's content sits on: the world
+     * (or wallpaper) around it stays dimmed, and the text, which is dark on
+     * this palette, is on something light. The dark palette needs none.
+     */
+    public static void sheet(GuiGraphicsExtractor graphics, int width, int height) {
+        if (Theme.dark()) return;
+        int inset = Math.max(8, Math.min(18, width / 40));
+        Glass.pill(graphics, inset, inset, width - 2 * inset, height - 2 * inset, Theme.PANEL, 14);
+    }
+
     public static void draw(GuiGraphicsExtractor graphics, int width, int height) {
         // Over a world, a veil instead of a wallpaper: every screen that can
         // be opened in game draws through here, and a picture over the game
         // is what made the client's screens hide it completely
         if (net.minecraft.client.Minecraft.getInstance().level != null) {
             graphics.fill(0, 0, width, height, Theme.SCRIM);
+            sheet(graphics, width, height);
             return;
         }
 

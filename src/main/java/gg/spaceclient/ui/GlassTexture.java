@@ -7,7 +7,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import java.util.LinkedHashMap;
@@ -55,7 +54,7 @@ public final class GlassTexture {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Key, Made> eldest) {
             if (size() <= 160) return false;
-            Minecraft.getInstance().getTextureManager().release(eldest.getValue().id());
+            gg.spaceclient.compat.Tex.release(eldest.getValue().id());
             return true;
         }
     };
@@ -153,7 +152,7 @@ public final class GlassTexture {
             NativeImage image = new NativeImage(size, size, true);
             paint(image, size, scale, style.pad, radius, tint, style);
             Identifier id = Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "glass/" + (serial++));
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+            gg.spaceclient.compat.Tex.register(id, image);
             Made made = new Made(id, unit, scale, size);
             MADE.put(key, made);
             return made;

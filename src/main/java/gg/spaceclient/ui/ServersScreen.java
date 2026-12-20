@@ -1293,6 +1293,7 @@ public class ServersScreen extends Screen {
             Backdrop.draw(graphics, this.width, this.height);
         }
         graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
+        Backdrop.sheet(graphics, this.width, this.height);
 
         drainIcons();
 

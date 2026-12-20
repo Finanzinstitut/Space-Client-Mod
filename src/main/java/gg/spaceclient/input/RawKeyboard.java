@@ -63,12 +63,17 @@ public final class RawKeyboard {
             // right in game even if it is blind inside screens
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || mc.mouseHandler == null) return false;
+            //#if MC >= 26.4
+            //$$ // 26.4 dropped the handler's button state; nothing else to ask
+            //$$ return false;
+            //#else
             return switch (button) {
                 case InputConstants.MOUSE_BUTTON_LEFT -> mc.mouseHandler.isLeftPressed();
                 case InputConstants.MOUSE_BUTTON_MIDDLE -> mc.mouseHandler.isMiddlePressed();
                 case InputConstants.MOUSE_BUTTON_RIGHT -> mc.mouseHandler.isRightPressed();
                 default -> false;
             };
+            //#endif
         }
     }
 

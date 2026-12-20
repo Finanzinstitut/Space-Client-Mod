@@ -38,15 +38,17 @@ public final class ScreenChrome {
         // moment you went one level deeper than the menu itself.
         if (net.minecraft.client.Minecraft.getInstance().level != null) {
             graphics.fill(0, 0, width, height, Theme.SCRIM);
+            Backdrop.sheet(graphics, width, height);
             return;
         }
         if (!MenuWallpaper.draw(graphics, width, height, mouseX, mouseY, delta)) {
             Backdrop.draw(graphics, width, height);
         }
-        // A wash over the picture so the text stays readable wherever the
-        // drift happens to have put a bright patch - near white on the light
-        // palette, so the screen reads as light and not as a grey photograph.
+        // A dim wash over the picture so the text stays readable wherever the
+        // drift happens to have put a bright patch; the light palette puts its
+        // sheet on top of it.
         graphics.fill(0, 0, width, height, Theme.VEIL);
+        Backdrop.sheet(graphics, width, height);
     }
 
     /**

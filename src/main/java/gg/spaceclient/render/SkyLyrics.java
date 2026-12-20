@@ -210,7 +210,7 @@ public final class SkyLyrics {
     private static void release(Job job) {
         if (job.plate == null || job.plate == shown) return;
         try {
-            Minecraft.getInstance().getTextureManager().release(job.plate.texture());
+            gg.spaceclient.compat.Tex.release(job.plate.texture());
         } catch (Throwable ignored) {
             // A picture that outlives its entry is a small leak, not a fault
         }

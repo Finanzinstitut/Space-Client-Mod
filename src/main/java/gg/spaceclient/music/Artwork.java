@@ -102,7 +102,7 @@ public final class Artwork {
         it.remove();
         if (oldest.texture != null) {
             try {
-                Minecraft.getInstance().getTextureManager().release(oldest.texture);
+                gg.spaceclient.compat.Tex.release(oldest.texture);
             } catch (Throwable ignored) {
                 // A texture that outlives its entry is a small leak, not a fault
             }

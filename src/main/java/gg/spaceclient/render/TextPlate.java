@@ -126,7 +126,7 @@ public final class TextPlate {
     private static void release(Entry entry) {
         if (entry.texture == null) return;
         try {
-            Minecraft.getInstance().getTextureManager().release(entry.texture);
+            gg.spaceclient.compat.Tex.release(entry.texture);
         } catch (Throwable ignored) {
             // A texture that outlives its entry is a small leak, not a fault
         }

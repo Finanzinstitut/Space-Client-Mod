@@ -611,7 +611,7 @@ public class HudEditorScreen extends Screen {
         }
         // The dock's plate, behind its chips
         if (dragging == null && resizing == null) {
-            Glass.pill(graphics, dockX(), dockY(), DOCK_W, DOCK_H, 0xE6111219, DOCK_H / 2);
+            Glass.pill(graphics, dockX(), dockY(), DOCK_W, DOCK_H, MenuIcon.withAlpha(Theme.PANEL, 0xF0), DOCK_H / 2);
         }
         contextBar(graphics, mouseX, mouseY);
 
@@ -645,10 +645,10 @@ public class HudEditorScreen extends Screen {
         if (y < 4) y = Math.min(this.height - CTX_H - 4, ey + 4);
         ctxBox = new int[]{x, y, x + w, y + CTX_H};
 
-        Glass.pill(graphics, x, y, w, CTX_H, 0xEE111219, CTX_H / 2);
+        Glass.pill(graphics, x, y, w, CTX_H, MenuIcon.withAlpha(Theme.PANEL, 0xF4), CTX_H / 2);
         int cx = x + 8;
         int ty = y + (CTX_H - 8) / 2;
-        graphics.text(font, name, cx, ty, 0xFFFFFFFF, false);
+        graphics.text(font, name, cx, ty, Theme.TEXT, false);
         cx += font.width(name) + 8;
 
         boolean locked = m.isLocked();
@@ -656,7 +656,7 @@ public class HudEditorScreen extends Screen {
             m.setScale(m.getScale() - 0.1f);
             SpaceClient.getConfigManager().save();
         });
-        graphics.text(font, size, cx + (32 - font.width(size)) / 2, ty, 0xFFC9CCDA, false);
+        graphics.text(font, size, cx + (32 - font.width(size)) / 2, ty, Theme.TEXT_DIM, false);
         cx += 32;
         cx = ctxButton(graphics, cx, y, 14, "+", mouseX, mouseY, !locked, () -> {
             m.setScale(m.getScale() + 0.1f);
@@ -680,7 +680,7 @@ public class HudEditorScreen extends Screen {
             for (int col = 0; col < 3; col++) {
                 int dx = gx + col * 6, dy = gy + row * 6;
                 boolean over = mouseX >= dx && mouseX < dx + 6 && mouseY >= dy && mouseY < dy + 6;
-                graphics.fill(dx + 1, dy + 1, dx + 5, dy + 5, over ? Theme.accent() : 0xFF8D91A6);
+                graphics.fill(dx + 1, dy + 1, dx + 5, dy + 5, over ? Theme.accent() : Theme.ICON);
                 final int fc = col, fr = row;
                 ctxHits.add(new Hit(dx, dy, dx + 6, dy + 6, () -> {
                     alignX(m, fc * 0.5f);
@@ -694,9 +694,9 @@ public class HudEditorScreen extends Screen {
                           int mouseX, int mouseY, boolean enabled, Runnable action) {
         int y = barY + 3, h = CTX_H - 6;
         boolean over = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-        Glass.flat(graphics, x, y, w, h, over ? Theme.accent() : 0xFF262836, h / 2);
+        Glass.flat(graphics, x, y, w, h, over ? Theme.accent() : Theme.CHIP, h / 2);
         graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + (h - 8) / 2 + 1,
-                enabled ? 0xFFFFFFFF : 0xFF5C6072, false);
+                enabled ? (over ? Theme.TEXT_ON_ACCENT : Theme.TEXT) : Theme.OFF, false);
         if (enabled) ctxHits.add(new Hit(x, y, x + w, y + h, action));
         return x + w;
     }
@@ -771,8 +771,8 @@ public class HudEditorScreen extends Screen {
         String text = hint();
         int w = font.width(text) + 16;
         int y = dockAtTop() ? dockY() + DOCK_H + 4 : dockY() - 20;
-        Glass.pill(graphics, (this.width - w) / 2, y, w, 16, 0xB0111219, 8);
-        graphics.text(font, text, (this.width - font.width(text)) / 2, y + 4, 0xFFC9CCDA, false);
+        Glass.pill(graphics, (this.width - w) / 2, y, w, 16, MenuIcon.withAlpha(Theme.PANEL, 0xE0), 8);
+        graphics.text(font, text, (this.width - font.width(text)) / 2, y + 4, Theme.TEXT_DIM, false);
     }
 
     private String hint() {

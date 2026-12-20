@@ -2,7 +2,9 @@ package gg.spaceclient.mixin;
 
 import gg.spaceclient.modules.OverlayModule;
 
-//#if MC >= 26.3
+//#if MC >= 26.4
+//$$ import net.minecraft.client.gui.GuiPipeline;
+//#elseif MC >= 26.3
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //#else
 //$$ import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -47,7 +49,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#endif
 public abstract class HudGuiMixin {
 
-    //#if MC >= 26.3
+    //#if MC >= 26.4
+    //$$ private static final String PIPELINE = "Lnet/minecraft/client/gui/GuiPipeline;";
+    //#elseif MC >= 26.3
     private static final String PIPELINE = "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;";
     //#else
     //$$ private static final String PIPELINE = "Lcom/mojang/blaze3d/pipeline/RenderPipeline;";
@@ -55,12 +59,22 @@ public abstract class HudGuiMixin {
 
     //#if FABRIC
     @Inject(method = "extractHotbarAndDecorations", at = @At("HEAD"))
+    //#if MC >= 26.4
+    //$$ private void spaceclient$hotbarIn(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    //$$     DeltaTracker delta = graphics.deltaTracker();
+    //#else
     private void spaceclient$hotbarIn(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    //#endif
         OverlayModule.hotbarBegin(graphics, delta);
     }
 
     @Inject(method = "extractHotbarAndDecorations", at = @At("RETURN"))
+    //#if MC >= 26.4
+    //$$ private void spaceclient$hotbarOut(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    //$$     DeltaTracker delta = graphics.deltaTracker();
+    //#else
     private void spaceclient$hotbarOut(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    //#endif
         OverlayModule.hotbarEnd(graphics, delta);
     }
     //#endif
@@ -70,7 +84,11 @@ public abstract class HudGuiMixin {
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite("
                     + PIPELINE
                     + "Lnet/minecraft/resources/Identifier;IIII)V"))
+    //#if MC >= 26.4
+    //$$ private void spaceclient$frame(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite,
+    //#else
     private void spaceclient$frame(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite,
+    //#endif
                                    int x, int y, int width, int height) {
         String path = sprite.getPath();
         int colour = 0xFFFFFFFF;
@@ -86,7 +104,11 @@ public abstract class HudGuiMixin {
     }
 
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
+    //#if MC >= 26.4
+    //$$ private void spaceclient$slotNumbers(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    //#else
     private void spaceclient$slotNumbers(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    //#endif
         if (!OverlayModule.slotNumbers()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -130,6 +152,23 @@ public abstract class HudGuiMixin {
 
     //#if MC >= 26.2
 
+    //#if MC >= 26.4
+    //$$ @Redirect(method = BAR_BACK, at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground("
+    //$$                 + "Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    //$$ private void spaceclient$barBack(ContextualBar bar, GuiGraphicsExtractor graphics) {
+    //$$     if (bar instanceof ExperienceBar && !OverlayModule.xpBar()) return;
+    //$$     bar.extractBackground(graphics);
+    //$$ }
+    //$$
+    //$$ @Redirect(method = BAR_FRONT, at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState("
+    //$$                 + "Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    //$$ private void spaceclient$barFront(ContextualBar bar, GuiGraphicsExtractor graphics) {
+    //$$     if (bar instanceof ExperienceBar && !OverlayModule.xpBar()) return;
+    //$$     bar.extractRenderState(graphics);
+    //$$ }
+    //#else
     @Redirect(method = BAR_BACK, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground("
                     + "Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
@@ -145,6 +184,7 @@ public abstract class HudGuiMixin {
         if (bar instanceof ExperienceBar && !OverlayModule.xpBar()) return;
         bar.extractRenderState(graphics, delta);
     }
+    //#endif
 
     @Redirect(method = BAR_LEVEL, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel("

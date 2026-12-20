@@ -1,0 +1,20 @@
+# 26.4 names for what changed since 26.3. Applied to the generated 26.4
+# source only, one line at a time, so line numbers stay those of src/.
+#
+# The GUI no longer passes the mouse and the frame time down: the drawing
+# object carries them. Our overrides keep their old bodies and read them there.
+\b(extractRenderState|extractContents|extractBackground|extractWidgetRenderState)\(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta\) \{ => $1(GuiGraphicsExtractor graphics) { int mouseX = graphics.mouseX(), mouseY = graphics.mouseY(); float delta = graphics.partialTicks();
+\bsuper\.(extractRenderState|extractBackground)\(graphics, mouseX, mouseY, delta\) => super.$1(graphics)
+\.extractRenderState\(graphics, mouseX, mouseY, delta\) => .extractRenderState(graphics)
+# GUI pipelines became their own type
+\bimport net\.minecraft\.client\.renderer\.RenderPipelines; => import net.minecraft.client.gui.GuiPipeline;
+\bRenderPipelines\.GUI_TEXTURED\b => GuiPipeline.TEXTURED
+\bmouseHandler\.isLeftPressed\(\) => mouseHandler.isLeftMouseDown()
+\bmouseHandler\.isMiddlePressed\(\) => mouseHandler.isMiddleMouseDown()
+\bmouseHandler\.isRightPressed\(\) => mouseHandler.isRightMouseDown()
+# Widgets' visible flag became protected
+\b(chip|b|widget)\.visible = ([^;]+); => $1.setVisible($2);
+# Mixin handlers on those methods lose the same three parameters
+\(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci\) => (GuiGraphicsExtractor graphics, CallbackInfo ci)
+# The HUD's own passes no longer get the frame time either
+\(GuiGraphicsExtractor graphics, net\.minecraft\.client\.DeltaTracker delta, CallbackInfo ci\) => (GuiGraphicsExtractor graphics, CallbackInfo ci)

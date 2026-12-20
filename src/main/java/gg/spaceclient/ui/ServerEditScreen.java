@@ -200,6 +200,7 @@ public class ServerEditScreen extends Screen {
             Backdrop.draw(graphics, this.width, this.height);
         }
         graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
+        Backdrop.sheet(graphics, this.width, this.height);
 
         int x = left();
         float appear = Ease.clamp01((System.currentTimeMillis() - openedAt) / 220f);

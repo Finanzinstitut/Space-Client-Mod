@@ -5,7 +5,6 @@ import gg.spaceclient.SpaceClient;
 import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -36,9 +35,8 @@ public final class TextureLoader {
         if (bytes == null || bytes.length == 0 || id == null) return null;
         try {
             NativeImage image = NativeImage.read(bytes);
-            DynamicTexture texture = new DynamicTexture(id::toString, image);
-            Minecraft.getInstance().getTextureManager().register(id, texture);
-            status = "using DynamicTexture";
+            gg.spaceclient.compat.Tex.register(id, image);
+            status = "using texture manager";
             return id;
         } catch (Throwable t) {
             if (!status.startsWith("failed")) {

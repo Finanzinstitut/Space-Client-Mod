@@ -31,13 +31,27 @@ public class FabricEntry implements ClientModInitializer {
 
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             Hooks.fireScreenInit(client, screen, width, height);
+            //#if MC >= 26.4
+            //$$ ScreenEvents.afterExtract(screen).register((drawn, graphics) -> Hooks.fireScreenDrawn(drawn, graphics,
+            //$$         graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
+            //#else
             ScreenEvents.afterExtract(screen).register(Hooks::fireScreenDrawn);
+            //#endif
         });
 
+        //#if MC >= 26.4
+        //$$ HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+        //$$         Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "hud"),
+        //$$         graphics -> Hooks.fireBeforeChat(graphics, graphics.deltaTracker()));
+        //$$ HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
+        //$$         Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "totem"),
+        //$$         graphics -> Hooks.fireAfterChat(graphics, graphics.deltaTracker()));
+        //#else
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "hud"), Hooks::fireBeforeChat);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "totem"), Hooks::fireAfterChat);
+        //#endif
 
         ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> Hooks.fireJoin());
     }

@@ -298,8 +298,7 @@ public class ColorWheel extends Button {
                 }
             }
             Identifier id = Identifier.fromNamespaceAndPath("spaceclient", "colour_wheel/" + level);
-            var texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "Space Client colour wheel", image);
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            gg.spaceclient.compat.Tex.register(id, image);
             DISCS[level] = id;
             return id;
         } catch (Throwable t) {

@@ -7,7 +7,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
@@ -38,7 +37,7 @@ public final class SkinImage {
         try {
             NativeImage image = prepare(NativeImage.read(png));
             Identifier id = Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "skins/" + key);
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+            gg.spaceclient.compat.Tex.register(id, image);
             LOADED.put(key, id);
             return id;
         } catch (Throwable t) {
