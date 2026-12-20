@@ -80,6 +80,15 @@ public class ColorWheel extends Button {
 
     public boolean isTracking() { return tracking; }
 
+    /** Picks the colour up again from the setting, after something else changed it. */
+    public void refresh() {
+        brightness = brightnessOf(setting.get());
+        primed = false;
+    }
+
+    /** The width the wheel and its brightness bar take together. */
+    public static int widthFor(int size) { return size + BAR_W + PADDING; }
+
     /** Reads the target under the cursor. Does not write anything. */
     private void trackCursor() {
         int wheelX = getX();

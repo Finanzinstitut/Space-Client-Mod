@@ -70,6 +70,15 @@ public class FlatButton extends Button {
      */
     private boolean bare = false;
 
+    /** A small action button with its label centred and only a little padding. */
+    private boolean compact = false;
+
+    public FlatButton compact() {
+        this.compact = true;
+        this.showState = false;
+        return this;
+    }
+
     public FlatButton bare() {
         this.bare = true;
         return this;
@@ -151,8 +160,8 @@ public class FlatButton extends Button {
 
         // The label has to stop before the state text and the settings dots,
         // otherwise long names run straight through them.
-        int reserved = stateWidth + (showGear ? 46 : (showState ? 24 : 12));
-        int available = this.width - 12 - reserved;
+        int reserved = compact ? 0 : stateWidth + (showGear ? 46 : (showState ? 24 : 12));
+        int available = this.width - (compact ? 8 : 12) - reserved;
         String text = label.get();
         if (available > 8 && font.width(text) > available) {
             while (text.length() > 1 && font.width(text + "..") > available) {
@@ -160,7 +169,8 @@ public class FlatButton extends Button {
             }
             text = text + "..";
         }
-        graphics.text(font, text, x1 + 14, textY, on ? Theme.TEXT : Theme.TEXT_DIM, false);
+        int textX = compact ? x1 + (this.width - font.width(text)) / 2 : x1 + 14;
+        graphics.text(font, text, textX, textY, on ? Theme.TEXT : Theme.TEXT_DIM, false);
         if (showState) {
             graphics.text(font, state, x2 - stateWidth - 34, textY,
                     on ? Theme.CYAN : Theme.OFF, false);

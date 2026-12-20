@@ -57,8 +57,8 @@ public class SettingsScreen extends Screen {
     /** The settings this screen lays out, kept for the colour labels. */
     private List<Setting> visibleSettings = List.of();
 
-    /** Y positions of colour wheels, so their names can be drawn above them. */
-    private final List<int[]> colourRows = new ArrayList<>();
+    /** The colour pickers laid out, for their labels and per-frame drawing. */
+    private final List<ColorPicker> pickers = new ArrayList<>();
 
     public SettingsScreen(Screen parent, String heading, String subheading,
                           List<Setting> settings, List<SettingGroup> groups) {
@@ -74,7 +74,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        colourRows.clear();
+        pickers.clear();
         int left = panelLeft();
 
         int top = ScreenChrome.TOP;
@@ -154,28 +154,12 @@ public class SettingsScreen extends Screen {
                 y += SLIDER_H + GAP;
 
             } else if (setting instanceof ColorSetting c) {
-                colourRows.add(new int[]{y});
-
-                // The wheel and its opacity sit side by side now. The wheel is
-                // square and the panel is not, so a wheel on its own left most
-                // of the row empty and pushed everything below it down a
-                // screen's worth for no gain.
-                int wheel = 84;
-                this.addRenderableWidget(new ColorWheel(
-                        left, y + 14, wheel, c,
-                        () -> SpaceClient.getConfigManager().save()
-                ));
-
-                int sliderX = left + wheel + GAP * 2;
-                int sliderW = PANEL_W - wheel - GAP * 2;
-                this.addRenderableWidget(new SliderRow(
-                        sliderX, y + 14 + wheel / 2 - ROW_H / 2, sliderW, ROW_H,
-                        "Opacity", c.getAlpha(), 255, value -> {
-                    c.setComponents(value, c.getRed(), c.getGreen(), c.getBlue());
-                    SpaceClient.getConfigManager().save();
-                }));
-
-                y += 14 + wheel + GAP;
+                // Its own block, with every part on a fixed grid: nothing
+                // of one colour can reach into the next row or into another part
+                ColorPicker picker = ColorPicker.add(this::addRenderableWidget, this.font, left, y, PANEL_W, c,
+                        true, true, () -> SpaceClient.getConfigManager().save());
+                pickers.add(picker);
+                y += picker.height() + GAP * 2;
             }
         }
 
@@ -191,18 +175,9 @@ public class SettingsScreen extends Screen {
             boolean inView = widget.getY() >= top && widget.getY() + widget.getHeight() <= bottom;
             widget.visible = inView;
         }
-        // A colour row is a wheel with its opacity slider beside it: when the
-        // wheel does not fit, the slider goes with it rather than standing alone
-        for (int[] row : colourRows) {
-            int rowTop = row[0];
-            int rowBottom = rowTop + 14 + 84;
-            if (rowTop >= top && rowBottom <= bottom) continue;
-            for (var child : this.children()) {
-                if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget
-                        && widget.getY() >= rowTop && widget.getY() < rowBottom) {
-                    widget.visible = false;
-                }
-            }
+        // A colour picker is shown whole or not at all
+        for (ColorPicker picker : pickers) {
+            if (!picker.fits(top, bottom)) picker.setVisible(false);
         }
 
         this.addRenderableWidget(new FlatButton(
@@ -246,6 +221,8 @@ public class SettingsScreen extends Screen {
         int left = panelLeft();
         ScreenChrome.header(graphics, this.font, this.width, heading, subheading);
 
+        for (ColorPicker picker : pickers) picker.drawUnder(graphics);
+
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
         // Hitboxes silently lose their per-category options when the world
@@ -260,19 +237,11 @@ public class SettingsScreen extends Screen {
                     left, this.height - 34, Theme.TEXT_DIM, false);
         }
 
-        // Names above the colour wheels, which draw no label of their own.
-        // Positions were recorded during layout, so they already carry the scroll.
-        int index = 0;
-        for (Setting setting : visibleSettings) {
-            if (!(setting instanceof ColorSetting)) continue;
-            if (index >= colourRows.size()) break;
-            int labelY = colourRows.get(index)[0];
-            // Only for a wheel that is on screen; the row culling in init()
-            // leaves out wheels that would cross the panel's edges
-            if (labelY >= ScreenChrome.TOP && labelY + 14 + 84 <= ScreenChrome.bottomRow(this.height)) {
-                graphics.text(this.font, setting.getName(), left, labelY, Theme.TEXT, false);
+        // Names above the colour pickers, which draw no label of their own
+        for (ColorPicker picker : pickers) {
+            if (picker.fits(ScreenChrome.TOP, ScreenChrome.bottomRow(this.height))) {
+                graphics.text(this.font, picker.setting().getName(), left, picker.top(), Theme.TEXT, false);
             }
-            index++;
         }
 
         // Only said when there is something below the fold, and only then.
