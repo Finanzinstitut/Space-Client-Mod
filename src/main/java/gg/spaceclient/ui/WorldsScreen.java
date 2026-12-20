@@ -337,6 +337,7 @@ public class WorldsScreen extends Screen {
             Backdrop.draw(graphics, this.width, this.height);
         }
         graphics.fill(0, 0, this.width, this.height, Theme.VEIL);
+        Backdrop.sheet(graphics, this.width, this.height);
 
         String title = "Singleplayer";
         boolean scaled = Scale.push(graphics, (this.width - this.font.width(title) * 2) / 2, 30, 2f);

@@ -3,8 +3,8 @@ package gg.spaceclient.ui;
 import gg.spaceclient.SpaceClient;
 
 /**
- * The interface's colours, in two palettes: a soft light one (the default:
- * grey rather than white, so it does not glare over a game) and dark.
+ * The interface's colours, in two palettes: a light one (white cards on a
+ * cool sheet over a dimmed game, so it does not glare) and dark.
  *
  * The fields are not final on purpose. Every screen reads them while it draws,
  * so switching the palette is one call to {@link #apply} and the next frame is
@@ -106,35 +106,37 @@ public final class Theme {
             OK = 0xFF4ADE80;
             inkRgb = 0xFFFFFF;
         } else {
-            BG_DEEP = 0xFFC9CDD8;
-            BG_MID = 0xFFBCC0DE;
-            PANEL = 0xF2CACED9;
-            PANEL_ALT = 0xFFC0C5D1;
-            BORDER = 0xFFA9AFBF;
-            TEXT = 0xFF0B0D14;
-            TEXT_DIM = 0xFF41465A;
-            OFF = 0xFF8A90A6;
-            LOCKED = 0xFFC81E1E;
-            SIDEBAR = 0xFFB9BECB;
-            SIDEBAR_PICK = 0x404338CA;
-            CONTENT = 0xF2CACED9;
-            CARD = 0xFFBEC3CF;
-            CARD_HOVER = 0xFFB0B6DA;
-            CHIP = 0xFFB8BDCA;
-            CHIP_HOVER = 0xFFABB1C3;
-            CHIP_BORDER = 0xFF9EA4B6;
-            CARD_FOOT = 0xFFB6BBC8;
-            BORDER_HOVER = 0xFF969DB2;
+            // Porcelain: white cards on a cool, barely grey sheet, the world
+            // behind dimmed rather than washed out, so nothing glares
+            BG_DEEP = 0xFFE3E6EE;
+            BG_MID = 0xFFD7DAF3;
+            PANEL = 0xF7F2F3F8;
+            PANEL_ALT = 0xFFE8EAF1;
+            BORDER = 0xFFD5D9E3;
+            TEXT = 0xFF0F1118;
+            TEXT_DIM = 0xFF5A6076;
+            OFF = 0xFFA3A8B9;
+            LOCKED = 0xFFD92D2D;
+            SIDEBAR = 0xFFE5E7EF;
+            SIDEBAR_PICK = 0x264F46E5;
+            CONTENT = 0xF7F2F3F8;
+            CARD = 0xFFFFFFFF;
+            CARD_HOVER = 0xFFF1EFFF;
+            CHIP = 0xFFE7E9F0;
+            CHIP_HOVER = 0xFFDCDFEA;
+            CHIP_BORDER = 0xFFD2D6E1;
+            CARD_FOOT = 0xFFF6F7FA;
+            BORDER_HOVER = 0xFFBFC5D4;
             TEXT_ON_ACCENT = 0xFFFFFFFF;
-            ROW = 0xFFBEC3CF;
-            ROW_HOVER = 0xFFB0B6DA;
-            LABEL = 0xFF1B1E2B;
+            ROW = 0xFFFFFFFF;
+            ROW_HOVER = 0xFFF1EFFF;
+            LABEL = 0xFF1D2030;
             LABEL_HOVER = 0xFF05060B;
-            TRACK = 0xFF9DA3B5;
-            KNOB_OFF = 0xFFF1F2F6;
-            ICON = 0xFF4D5368;
-            SCRIM = 0x8098A0B0;
-            VEIL = 0xC8C2C7D3;
+            TRACK = 0xFFD2D6E1;
+            KNOB_OFF = 0xFFFFFFFF;
+            ICON = 0xFF6A7087;
+            SCRIM = 0x900D0F17;
+            VEIL = 0x880D0F17;
             WARN = 0xFFB45309;
             OK = 0xFF16A34A;
             inkRgb = 0x12131A;
@@ -179,7 +181,7 @@ public final class Theme {
     public static int accent() {
         int picked = SpaceClient.getSettings() == null ? 0 : SpaceClient.getSettings().pickedAccent();
         if (picked != 0) return picked;
-        return dark ? 0xFF7C5CFF : 0xFF4338CA;
+        return dark ? 0xFF7C5CFF : 0xFF4F46E5;
     }
 
     /** The accent faded into the surface, for filled backgrounds behind text. */
