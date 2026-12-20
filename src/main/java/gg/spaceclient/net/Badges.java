@@ -175,7 +175,8 @@ public final class Badges {
         }
         if (now == own) return;
         own = now;
-        gg.spaceclient.render.RankToast.show(now);
+        gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.RANK,
+                "Neuer Rang", now.label(), now.accent() | 0xFF000000);
     }
 
     /**

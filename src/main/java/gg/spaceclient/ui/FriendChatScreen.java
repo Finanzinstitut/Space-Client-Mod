@@ -67,6 +67,9 @@ public class FriendChatScreen extends Screen {
 
     private String key() { return isGroup() ? Friends.groupKey(groupId) : friend.uuid(); }
 
+    /** Whether this screen shows the conversation filed under that key. */
+    public boolean showsKey(String other) { return key().equals(other); }
+
     /** The group as the model has it now, or null once it is gone. */
     private Friends.Group group() { return isGroup() ? Friends.group(groupId) : null; }
 
