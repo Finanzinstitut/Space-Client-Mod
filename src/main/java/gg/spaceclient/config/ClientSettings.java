@@ -34,7 +34,9 @@ public class ClientSettings {
      * This is only what the menu displays. The game reads its font from the
      * selected resource packs, which Minecraft stores itself - see FontPacks.
      */
-    private String fontStyle = gg.spaceclient.font.FontStyle.DEFAULT;
+    private String fontStyle = gg.spaceclient.font.FontStyle.INTER;
+    /** Whether this config has been moved onto Inter once, the day it became the default. */
+    private boolean interOffered = true;
 
     /**
      * The accent lives in a ColorSetting so the same colour wheel widget the
@@ -165,6 +167,7 @@ public class ClientSettings {
         json.addProperty("background_style", backgroundStyle);
         json.addProperty("accent_color", accent.get());
         json.addProperty("font_style", fontStyle);
+        json.addProperty("inter_offered", interOffered);
         json.addProperty("custom_menu", customMenu);
         json.addProperty("menu_scale", menuScale);
         json.addProperty("ui_theme", uiTheme);
@@ -198,6 +201,14 @@ public class ClientSettings {
         // instead of naming a pack that will never be found.
         if (json.has("font_style")) {
             setFontStyle(json.get("font_style").getAsString());
+        }
+        // Inter became the default in 1.76.0. A config saved before that has
+        // Minecraft's font only because there was no other default; it moves
+        // over once, and whatever is picked after that stays.
+        interOffered = json.has("inter_offered") && json.get("inter_offered").getAsBoolean();
+        if (!interOffered) {
+            if (gg.spaceclient.font.FontStyle.DEFAULT.equals(fontStyle)) fontStyle = gg.spaceclient.font.FontStyle.INTER;
+            interOffered = true;
         }
     }
 }

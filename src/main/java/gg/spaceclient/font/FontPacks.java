@@ -105,7 +105,7 @@ public final class FontPacks {
             Files.createDirectories(folder);
             Path target = folder.resolve(fileName(style));
 
-            if (Files.exists(target) && Files.size(target) == bytes.length) return true;
+            if (Files.exists(target) && java.util.Arrays.equals(Files.readAllBytes(target), bytes)) return true;
 
             Files.write(target, bytes);
             SpaceClient.LOGGER.info("Installed font pack {}", target.getFileName());
