@@ -230,8 +230,9 @@ public class HudEditorScreen extends Screen {
 
     /** The dock's chips, so they can step aside while something is dragged. */
     private final List<NavButton> dock = new ArrayList<>();
-    private static final int DOCK_W = 5 * 72 + 4 * 4 + 12;
-    private static final int DOCK_H = 28;
+    private static final int CHIP_W = 50;
+    private static final int DOCK_W = 5 * CHIP_W + 4 * 3 + 8;
+    private static final int DOCK_H = 22;
 
     /**
      * The one bar this editor has: five chips in a small floating pill.
@@ -249,12 +250,12 @@ public class HudEditorScreen extends Screen {
     }
 
     private int dockX() { return (this.width - DOCK_W) / 2; }
-    private int dockY() { return dockAtTop() ? 10 : this.height - DOCK_H - 12; }
+    private int dockY() { return dockAtTop() ? 6 : this.height - DOCK_H - 6; }
 
     private void buildDock() {
         dock.clear();
-        int x = dockX() + 6;
-        int y = dockY() + 4;
+        int x = dockX() + 4;
+        int y = dockY() + 3;
         x += dockChip(x, y, () -> "Elemente", () -> panelOpen,
                 () -> { panelOpen = !panelOpen; this.rebuildWidgets(); });
         x += dockChip(x, y, () -> "Snap", () -> snapping, () -> snapping = !snapping);
@@ -275,11 +276,11 @@ public class HudEditorScreen extends Screen {
 
     private int dockChip(int x, int y, java.util.function.Supplier<String> label,
                          java.util.function.BooleanSupplier on, Runnable action) {
-        NavButton chip = new NavButton(x, y, 72, 20, NavButton.Style.CHIP,
+        NavButton chip = new NavButton(x, y, CHIP_W, DOCK_H - 6, NavButton.Style.CHIP,
                 label, on, () -> { if (!justDragged()) action.run(); });
         this.addRenderableWidget(chip);
         dock.add(chip);
-        return 76;
+        return CHIP_W + 3;
     }
 
     /** Adds a chip and returns the width it used, so a row needs no table. */
@@ -762,12 +763,14 @@ public class HudEditorScreen extends Screen {
     }
 
     private void header(GuiGraphicsExtractor graphics) {
-        // A single line, and only while nothing is being dragged
-        if (dragging != null || resizing != null) return;
+        // A single line next to the dock, only while nothing is picked: the
+        // picked element has its own bar, and the top of the screen is where
+        // HUD elements live
+        if (dragging != null || resizing != null || selected != null) return;
         Font font = this.font;
         String text = hint();
         int w = font.width(text) + 16;
-        int y = dockAtTop() ? 44 : 10;
+        int y = dockAtTop() ? dockY() + DOCK_H + 4 : dockY() - 20;
         Glass.pill(graphics, (this.width - w) / 2, y, w, 16, 0xB0111219, 8);
         graphics.text(font, text, (this.width - font.width(text)) / 2, y + 4, 0xFFC9CCDA, false);
     }
