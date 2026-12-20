@@ -58,8 +58,11 @@ import java.util.Locale;
  */
 public class SpaceMenuScreen extends Screen {
 
-    private static final int RAIL_W = 108;
+    /** The dock of sections down the left edge. */
+    private static final int DOCK_W = 58;
     private static final int HEADER_H = 40;
+    /** The modules tab has a row of category chips under its title. */
+    private int headerH() { return "modules".equals(tab) ? 66 : 44; }
     private static final int FOOTER_H = 28;
     private static final int PAD = 12;
     private static final int GAP = 6;
@@ -179,9 +182,9 @@ public class SpaceMenuScreen extends Screen {
     private int panelX() { return (this.width - panelW()) / 2; }
     private int panelY() { return (this.height - panelH()) / 2; }
 
-    private int gridLeft()   { return panelX() + ("modules".equals(tab) ? RAIL_W + PAD : PAD); }
+    private int gridLeft()   { return panelX() + DOCK_W + PAD; }
     private int gridRight()  { return panelX() + panelW() - PAD; }
-    private int gridTop()    { return panelY() + HEADER_H + 8; }
+    private int gridTop()    { return panelY() + headerH() + 6; }
     private int gridBottom() { return panelY() + panelH() - FOOTER_H - 4; }
 
     // ---------------- data ----------------
@@ -250,7 +253,7 @@ public class SpaceMenuScreen extends Screen {
         buildTabs();
         if ("modules".equals(tab)) {
             buildSearch();
-            buildRail();
+            buildChips();
             buildGrid();
         } else {
             // No grid on these tabs: nothing left over for the footer's hint
@@ -262,30 +265,80 @@ public class SpaceMenuScreen extends Screen {
     }
 
     /** The tabs, right of the name. */
-    private void buildTabs() {
-        int x = panelX() + 112;
-        int y = panelY() + 11;
-        for (String[] entry : TABS) {
-            String id = entry[0];
-            int w = this.font.width(entry[1]) + 18;
-            this.addRenderableWidget(new NavButton(x, y, w, 18, NavButton.Style.CHIP,
-                    () -> entry[1], () -> id.equals(tab), () -> switchTab(id)));
-            x += w + 2;
-        }
+    private static final DockButton.Icon[] TAB_ICONS = {
+            DockButton.Icon.MODULES, DockButton.Icon.TOOLS, DockButton.Icon.PROFILE, DockButton.Icon.CLIENT};
+    private static final String[] TAB_TITLES = {"Module", "Werkzeuge", "Profil", "Client"};
 
-        // Light or dark, from anywhere in the menu: right of the tabs, or left
-        // of the search field on the modules tab
-        int themeW = 52;
-        int themeX = "modules".equals(tab)
-                ? panelX() + panelW() - PAD - SEARCH_W - 6 - themeW
-                : panelX() + panelW() - PAD - themeW;
-        this.addRenderableWidget(new NavButton(themeX, y, themeW, 18, NavButton.Style.CHIP,
-                () -> Theme.dark() ? "Dark" : "Light",
+    /**
+     * The dock: the four sections down the left edge, the emote wheel under
+     * them, and light or dark at the bottom.
+     */
+    private void buildTabs() {
+        int x = panelX() + 4;
+        int y = panelY() + 44;
+        for (int i = 0; i < TABS.length; i++) {
+            String id = TABS[i][0];
+            DockButton.Icon icon = TAB_ICONS[i];
+            String word = TAB_TITLES[i];
+            this.addRenderableWidget(new DockButton(x, y, DOCK_W - 8, 44, () -> icon, () -> word,
+                    () -> id.equals(tab), () -> switchTab(id)));
+            y += 46;
+        }
+        this.addRenderableWidget(new DockButton(x, y + 6, DOCK_W - 8, 44, () -> DockButton.Icon.EMOTE,
+                () -> "Emotes", () -> false,
+                () -> gg.spaceclient.compat.Screens.set(new EmoteWheelScreen())));
+
+        int bottom = panelY() + panelH() - FOOTER_H - 50;
+        this.addRenderableWidget(new DockButton(x, bottom, DOCK_W - 8, 44,
+                () -> Theme.dark() ? DockButton.Icon.MOON : DockButton.Icon.SUN,
+                () -> Theme.dark() ? "Dunkel" : "Hell",
                 () -> false,
                 () -> {
                     SpaceClient.getSettings().toggleUiTheme();
                     SpaceClient.getConfigManager().save();
                 }));
+    }
+
+    /** The modules tab's categories, as a row of chips under the title. */
+    private void buildChips() {
+        int x = gridLeft();
+        int y = panelY() + 38;
+        shelves = buildShelves();
+        for (String shelf : shelves) {
+            String text = shelfName(shelf) + "  " + countIn(shelf);
+            int w = this.font.width(text) + 16;
+            this.addRenderableWidget(new NavButton(x, y, w, 18, NavButton.Style.CHIP,
+                    () -> text,
+                    () -> !onlyEnabled && java.util.Objects.equals(category, shelf),
+                    () -> {
+                        category = shelf;
+                        onlyEnabled = false;
+                        scrollWanted = 0f;
+                        restartGrid();
+                        this.rebuildWidgets();
+                    }));
+            x += w + 4;
+        }
+        int on = 0;
+        for (Module module : SpaceClient.getModuleManager().getAll()) if (module.isEnabled()) on++;
+        String active = "An  " + on;
+        int w = this.font.width(active) + 16;
+        this.addRenderableWidget(new NavButton(x + 6, y, w, 18, NavButton.Style.CHIP,
+                () -> active, () -> onlyEnabled,
+                () -> {
+                    onlyEnabled = !onlyEnabled;
+                    scrollWanted = 0f;
+                    restartGrid();
+                    this.rebuildWidgets();
+                }));
+    }
+
+    /** Each category's colour, for the disc on its cards. */
+    private static int categoryColour(String shelf) {
+        if (ModuleCategories.HUD.equals(shelf)) return 0xFF6366F1;
+        if (ModuleCategories.COMBAT.equals(shelf)) return 0xFFEF4444;
+        if (ModuleCategories.VISUAL.equals(shelf)) return 0xFFEC4899;
+        return 0xFF14B8A6;
     }
 
     private int tabsWidth() {
@@ -312,6 +365,7 @@ public class SpaceMenuScreen extends Screen {
         switch (tab) {
             case "tools" -> {
                 places.add(new String[] {"Friends", "Friends, groups and messages", "friends"});
+                places.add(new String[] {"Emotes", "Emote wheel (B) - your friends see them", "emotes"});
                 places.add(new String[] {"Move HUD", "Drag the HUD where you want it", "hud"});
                 places.add(new String[] {"Item Shower", "Items raining in the menu background", "itemshower"});
                 places.add(new String[] {"Drop Lock", "Items you cannot drop by accident", "droplock"});
@@ -326,6 +380,7 @@ public class SpaceMenuScreen extends Screen {
             }
             default -> {
                 places.add(new String[] {"Appearance", "Light or dark, font, accent colour", "appearance"});
+                places.add(new String[] {"Notifications", "What may pop up top right", "notifications"});
                 places.add(new String[] {"Streamer Mode", "Hide what viewers should not see", "streamer"});
                 places.add(new String[] {"Menu Size", "Bigger or smaller client menus", "size"});
                 places.add(new String[] {"Diagnostics", "What works and what does not", "diagnostics"});
@@ -391,62 +446,6 @@ public class SpaceMenuScreen extends Screen {
 
     }
 
-    /**
-     * The rail: filters first, then every screen the client has.
-     *
-     * The two halves are one list on purpose. Splitting them - which is what
-     * the old menu did, with the filters as chips over the grid and the screens
-     * in a sidebar - meant there were two places a control could be and no way
-     * to tell from the outside which held what.
-     */
-    private void buildRail() {
-        int x = panelX() + 8;
-        int w = RAIL_W - 12;
-        int y = panelY() + HEADER_H + 8;
-
-        shelves = buildShelves();
-        for (String shelf : shelves) {
-            this.addRenderableWidget(new RailEntry(
-                    x, y, w, 18,
-                    () -> shelfName(shelf),
-                    () -> java.util.Objects.equals(category, shelf),
-                    () -> countIn(shelf),
-                    () -> {
-                        category = shelf;
-                        onlyEnabled = false;
-                        scrollWanted = 0f;
-                        restartGrid();
-                        this.rebuildWidgets();
-                    }));
-            y += 20;
-        }
-        y += 6;
-
-        // Sits apart from the shelves because it stacks with them rather than
-        // replacing them: "HUD, and only the ones that are on" is a reasonable
-        // thing to ask for.
-        railDividerY = y - 3;
-        this.addRenderableWidget(new RailEntry(
-                x, y, w, 18,
-                () -> "Active",
-                () -> onlyEnabled,
-                () -> {
-                    int count = 0;
-                    for (Module module : SpaceClient.getModuleManager().getAll()) {
-                        if (module.isEnabled()) count++;
-                    }
-                    return count;
-                },
-                () -> {
-                    onlyEnabled = !onlyEnabled;
-                    scrollWanted = 0f;
-                    restartGrid();
-                    this.rebuildWidgets();
-                }));
-    }
-
-    /** Where the line between filters and destinations is drawn. */
-    private int railDividerY = 0;
 
     private void open(String opens) {
         Minecraft mc = Minecraft.getInstance();
@@ -463,6 +462,8 @@ public class SpaceMenuScreen extends Screen {
             case "credits" -> gg.spaceclient.compat.Screens.set(new CreditsScreen(this));
             case "streamer" -> gg.spaceclient.compat.Screens.set(new StreamerScreen(this));
             case "host" -> gg.spaceclient.compat.Screens.set(new HostWorldScreen(this));
+            case "emotes" -> gg.spaceclient.compat.Screens.set(new EmoteWheelScreen());
+            case "notifications" -> gg.spaceclient.compat.Screens.set(new NotificationsScreen(this));
             case "size" -> {
                 SpaceClient.getSettings().cycleMenuScale();
                 SpaceClient.getConfigManager().save();
@@ -578,6 +579,7 @@ public class SpaceMenuScreen extends Screen {
                         module.toggle();
                         SpaceClient.getConfigManager().save();
                     });
+            holder[0].badge(categoryColour(ModuleCategories.of(module)));
             this.addRenderableWidget(holder[0]);
             cards.add(holder[0]);
         }
@@ -667,24 +669,15 @@ public class SpaceMenuScreen extends Screen {
         // every button use, and the menu was the last thing still drawing a box.
         Glass.pill(graphics, x0, y0, panelW(), panelH(), Theme.PANEL, 12);
 
-        // Hairlines under the header and over the footer: three bands, one window
-        graphics.fill(x0 + 1, y0 + HEADER_H, x1 - 1, y0 + HEADER_H + 1, Theme.ink(0x12));
-        graphics.fill(x0 + 1, y1 - FOOTER_H, x1 - 1, y1 - FOOTER_H + 1, Theme.ink(0x12));
+        // The dock: its own darker column down the left, the full height
+        Glass.flat(graphics, x0 + 3, y0 + 3, DOCK_W - 3, panelH() - 6, Theme.SIDEBAR, 10);
+        // A hairline over the footer, right of the dock
+        graphics.fill(x0 + DOCK_W + 4, y1 - FOOTER_H, x1 - 4, y1 - FOOTER_H + 1, Theme.ink(0x14));
 
         boolean modules = "modules".equals(tab);
-        if (modules) {
-            // The rail: a line down its edge rather than a second plate
-            graphics.fill(x0 + RAIL_W + 2, y0 + HEADER_H + 1, x0 + RAIL_W + 3, y1 - FOOTER_H, Theme.ink(0x12));
-        }
-
         header(graphics, x0, y0, x1);
 
-        if (modules && railDividerY > 0) {
-            graphics.fill(x0 + 14, railDividerY, x0 + RAIL_W - 10, railDividerY + 1, Theme.ink(0x18));
-        }
-
         if (modules) {
-            railMarker(graphics, x0, delta);
             layoutCards(mouseX, mouseY);
         }
 
@@ -720,12 +713,18 @@ public class SpaceMenuScreen extends Screen {
     }
 
     private void header(GuiGraphicsExtractor graphics, int x0, int y0, int x1) {
-        BrandMark.draw(graphics, x0 + 12, y0 + 11, 18);
-        graphics.text(this.font, "Space Client", x0 + 36, y0 + 16, Theme.TEXT, false);
+        // The mark at the top of the dock
+        BrandMark.draw(graphics, x0 + (DOCK_W - 24) / 2 + 2, y0 + 12, 24);
 
-        // The tabs sit in one well, like a segmented control
-        int wellX = panelX() + 110;
-        Glass.flat(graphics, wellX, y0 + 9, tabsWidth() + 4, 22, Theme.CHIP, 11);
+        // The section's name, large, where the content starts
+        String title = TAB_TITLES[0];
+        for (int i = 0; i < TABS.length; i++) if (TABS[i][0].equals(tab)) title = TAB_TITLES[i];
+        if (Scale.push(graphics, gridLeft(), y0 + 12, 1.6f)) {
+            graphics.text(this.font, title, 0, 0, Theme.TEXT, false);
+            Scale.pop(graphics);
+        } else {
+            graphics.text(this.font, title, gridLeft(), y0 + 14, Theme.TEXT, false);
+        }
 
         if (!"modules".equals(tab)) return;
 
@@ -743,35 +742,6 @@ public class SpaceMenuScreen extends Screen {
         graphics.fill(ringX - 4, ringY - 3, ringX - 3, ringY + 2, glass);
         graphics.fill(ringX + 2, ringY - 3, ringX + 3, ringY + 2, glass);
         graphics.fill(ringX + 3, ringY + 3, ringX + 5, ringY + 5, glass);
-    }
-
-    /**
-     * One bar that travels to whichever rail entry is selected.
-     *
-     * Deliberately drawn here rather than by the widgets. A widget knows only
-     * about itself, so a rail built out of widgets can only fade one marker out
-     * as another fades in - which reads as two lights, not one indicator. The
-     * bar is placed from the same numbers buildRail used, so it cannot drift
-     * away from the row it is pointing at.
-     */
-    private void railMarker(GuiGraphicsExtractor graphics, int x0, float delta) {
-        int index = -1;
-        if (onlyEnabled) {
-            index = shelves.size();      // the Active line, just past the shelves
-        } else {
-            for (int i = 0; i < shelves.size(); i++) {
-                if (java.util.Objects.equals(shelves.get(i), category)) { index = i; break; }
-            }
-        }
-        if (index < 0) return;
-
-        float target = panelY() + HEADER_H + 8 + index * 20 + (onlyEnabled ? 6 : 0);
-        if (markShown < 0f) markShown = target;    // no slide on the first frame
-        markShown = Ease.approach(markShown, target, 0.4f, delta);
-
-        // A soft highlight that slides between entries, instead of a white bar
-        int top = Math.round(markShown);
-        Glass.flat(graphics, x0 + 8, top, RAIL_W - 12, 18, Theme.SIDEBAR_PICK, 9);
     }
 
     /**
