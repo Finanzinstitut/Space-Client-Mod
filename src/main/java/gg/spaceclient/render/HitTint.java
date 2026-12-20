@@ -7,7 +7,9 @@ import gg.spaceclient.modules.HitColorModule;
 import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.Minecraft;
+//#if MC < 26.4
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//#endif
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.Entity;
 
@@ -74,6 +76,71 @@ public final class HitTint {
         return (original & 0xFFFF) | (row << 16);
     }
 
+    //#if MC >= 26.4
+    //$$ private static com.mojang.renderpearl.api.textures.GpuTexture ownTexture;
+    //$$ private static NativeImage ownPixels;
+    //$$ private static Object swappedFor;
+    //$$
+    //$$ /**
+    //$$  * Writes the colours into the texture if they are not there already.
+    //$$  * 26.4 keeps only a view of a texture that is closed after its one upload,
+    //$$  * so the overlay gets a texture of ours, with the game's pixels plus our rows.
+    //$$  */
+    //$$ private static boolean paint(int hit, int reach) {
+    //$$     try {
+    //$$         OverlayTexture overlay = Minecraft.getInstance().gameRenderer.overlayTexture();
+    //$$         if (overlay == null) return fail("overlay texture not found");
+    //$$         if (overlay == painted && hit == paintedHit && reach == paintedReach) return true;
+    //$$         if (Minecraft.getInstance().getWindow().isIconified()) return ready;
+    //$$
+    //$$         var device = com.mojang.blaze3d.systems.RenderSystem.getDevice();
+    //$$         if (swappedFor != overlay) {
+    //$$             if (textureField == null) {
+    //$$                 for (Field field : OverlayTexture.class.getDeclaredFields()) {
+    //$$                     if (com.mojang.renderpearl.api.textures.GpuTextureView.class.isAssignableFrom(field.getType())) {
+    //$$                         field.setAccessible(true);
+    //$$                         textureField = field;
+    //$$                         break;
+    //$$                     }
+    //$$                 }
+    //$$                 if (textureField == null) return fail("overlay texture not found");
+    //$$             }
+    //$$             if (ownTexture == null) {
+    //$$                 ownTexture = device.createTexture(() -> "Space Client hit colours",
+    //$$                         com.mojang.renderpearl.api.textures.GpuTexture.USAGE_COPY_DST
+    //$$                                 | com.mojang.renderpearl.api.textures.GpuTexture.USAGE_TEXTURE_BINDING,
+    //$$                         com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, SIZE, SIZE, 1, 1);
+    //$$                 ownPixels = new NativeImage(SIZE, SIZE, false);
+    //$$                 for (int y = 0; y < SIZE; y++) {
+    //$$                     for (int x = 0; x < SIZE; x++) {
+    //$$                         // The game's own content, as OverlayTexture makes it
+    //$$                         ownPixels.setPixel(x, y, y < 8 ? 0xB2FF0000
+    //$$                                 : net.minecraft.util.ARGB.white((int) ((1.0F - x / 15.0F * 0.75F) * 255.0F)));
+    //$$                     }
+    //$$                 }
+    //$$             }
+    //$$             textureField.set(overlay, device.createTextureView(ownTexture));
+    //$$             swappedFor = overlay;
+    //$$         }
+    //$$
+    //$$         int hitPixel = toOverlay(hit);
+    //$$         int reachPixel = toOverlay(reach);
+    //$$         for (int x = 0; x < SIZE; x++) {
+    //$$             ownPixels.setPixel(x, HIT_ROW, hitPixel);
+    //$$             ownPixels.setPixel(x, REACH_ROW, reachPixel);
+    //$$         }
+    //$$         ownPixels.writeToGpuTexture(device.createCommandEncoder(), ownTexture);
+    //$$
+    //$$         painted = overlay;
+    //$$         paintedHit = hit;
+    //$$         paintedReach = reach;
+    //$$         ready = true;
+    //$$         return true;
+    //$$     } catch (Throwable t) {
+    //$$         return fail(t.getClass().getSimpleName() + ": " + t.getMessage());
+    //$$     }
+    //$$ }
+    //#else
     /** Writes the colours into the texture if they are not there already. */
     private static boolean paint(int hit, int reach) {
         try {
@@ -107,6 +174,7 @@ public final class HitTint {
             return fail(t.getClass().getSimpleName() + ": " + t.getMessage());
         }
     }
+    //#endif
 
     /**
      * A setting colour as an overlay pixel.
@@ -117,6 +185,7 @@ public final class HitTint {
         return ((255 - strength) << 24) | (argb & 0x00FFFFFF);
     }
 
+    //#if MC < 26.4
     private static DynamicTexture texture(OverlayTexture overlay) throws IllegalAccessException {
         if (overlay == null) return null;
         if (textureField == null) {
@@ -131,6 +200,7 @@ public final class HitTint {
         }
         return (DynamicTexture) textureField.get(overlay);
     }
+    //#endif
 
     private static boolean fail(String why) {
         // Once is enough: every entity would otherwise retry it every frame

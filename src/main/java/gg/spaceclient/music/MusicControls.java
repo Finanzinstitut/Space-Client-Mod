@@ -6,6 +6,7 @@ import gg.spaceclient.ui.FlatButton;
 import gg.spaceclient.ui.ScreenInjector;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -44,8 +45,7 @@ public final class MusicControls {
             ScreenInjector.addWidget(screen, new FlatButton(
                     x + step * i, y, size, size, () -> "", () -> false, actions[i]) {
                 @Override
-                protected void extractContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics,
-                                               int mouseX, int mouseY, float delta) {
+                protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
                     // Painted like the square underneath, only lit on hover.
                     // Filling the whole button also covers the vanilla sprite
                     // AbstractButton draws first.

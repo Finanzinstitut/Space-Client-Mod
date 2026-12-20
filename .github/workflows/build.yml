@@ -31,6 +31,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 9.9.0
 
       # One jar per supported Minecraft version (versions/<mc>), all from
       # the one source tree through the preprocessor in buildSrc

@@ -16,10 +16,15 @@
 //$$ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 //$$ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 //$$ import net.neoforged.neoforge.client.event.ClientTickEvent;
+//#if MC >= 26.4
+//$$ import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+//$$ import net.neoforged.neoforge.client.gui.VanillaHudLayers;
+//#else
 //$$ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//$$ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+//#endif
 //$$ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 //$$ import net.neoforged.neoforge.client.event.ScreenEvent;
-//$$ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 //$$ import net.neoforged.neoforge.common.NeoForge;
 //$$
 //$$ /**
@@ -38,6 +43,18 @@
 //$$             for (KeyMapping key : Hooks.keys()) event.register(key);
 //$$         });
 //$$
+        //#if MC >= 26.4
+//$$         modBus.addListener((RegisterHudLayersEvent event) -> {
+//$$             event.registerBelow(VanillaHudLayers.CHAT, Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "hud"),
+//$$                     graphics -> Hooks.fireBeforeChat(graphics, graphics.deltaTracker()));
+//$$             event.registerAbove(VanillaHudLayers.CHAT, Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "totem"),
+//$$                     graphics -> Hooks.fireAfterChat(graphics, graphics.deltaTracker()));
+//$$             event.registerBelow(VanillaHudLayers.HOTBAR, Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "hotbar_begin"),
+//$$                     graphics -> OverlayModule.hotbarBegin(graphics, graphics.deltaTracker()));
+//$$             event.registerAbove(VanillaHudLayers.SPECTATOR_TOOLTIP, Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "hotbar_end"),
+//$$                     graphics -> OverlayModule.hotbarEnd(graphics, graphics.deltaTracker()));
+//$$         });
+        //#else
 //$$         modBus.addListener((RegisterGuiLayersEvent event) -> {
 //$$             event.registerBelow(VanillaGuiLayers.CHAT,
 //$$                     Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "hud"), Hooks::fireBeforeChat);
@@ -50,6 +67,7 @@
 //$$             event.registerAbove(VanillaGuiLayers.SPECTATOR_TOOLTIP,
 //$$                     Identifier.fromNamespaceAndPath(SpaceClient.MOD_ID, "hotbar_end"), OverlayModule::hotbarEnd);
 //$$         });
+        //#endif
 //$$
 //$$         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(SpaceClient::init));
 //$$
@@ -63,7 +81,12 @@
 //$$
 //$$         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post event) ->
 //$$                 Hooks.fireScreenDrawn(event.getScreen(), event.getGuiGraphics(),
+        //#if MC >= 26.4
+//$$                         event.getGuiGraphics().mouseX(), event.getGuiGraphics().mouseY(),
+//$$                         event.getGuiGraphics().partialTicks()));
+        //#else
 //$$                         event.getMouseX(), event.getMouseY(), event.getPartialTick()));
+        //#endif
 //$$
 //$$         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> Hooks.fireJoin());
 //$$     }
