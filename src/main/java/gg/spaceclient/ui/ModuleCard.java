@@ -39,8 +39,8 @@ import java.util.function.Supplier;
 public class ModuleCard extends Button {
 
     /** The size a card wants. The grid gives it the width that actually fits. */
-    public static final int WIDTH = 160;
-    public static final int HEIGHT = 40;
+    public static final int WIDTH = 176;
+    public static final int HEIGHT = 44;
 
     private static final float HOVER_SPEED = 0.30f;
     private static final float STATE_SPEED = 0.22f;
@@ -69,6 +69,16 @@ public class ModuleCard extends Button {
 
     private int lastMouseX = 0;
     private int lastMouseY = 0;
+
+    /** The disc on the left: a colour per category and the module's first letter. */
+    private int badgeColour = 0xFF6366F1;
+
+    public ModuleCard badge(int colour) {
+        this.badgeColour = colour;
+        return this;
+    }
+
+    private static final int BADGE = 24;
 
     public ModuleCard(int x, int y, int width, int height,
                       Supplier<String> label, String description,
@@ -166,50 +176,55 @@ public class ModuleCard extends Button {
         // Hover and "switched on" both lighten the plate. On is the stronger of
         // the two, because it has to be readable across the whole grid at a
         // glance, and hover only has to be readable where the pointer is.
-        int plate = Ease.color(Theme.CARD, Theme.CARD_HOVER, Math.max(hover, state * 0.7f));
-        Glass.pill(graphics, x1, y1, width, height,
-                fade(plate, eased), 8, clipTop, clipBottom);
-
-        // What is on shows in the switch and the lighter plate; the bar that
-        // used to run down the left edge read as a white border
-
-        int pillLeft = x2 - 12 - PILL_W;
+        int plate = Ease.color(Theme.CARD, Theme.CARD_HOVER, Math.max(hover, state * 0.6f));
+        Glass.flat(graphics, x1, y1, width, height, fade(plate, eased), 10, clipTop, clipBottom);
+        // An accent edge on the left while it is on
+        if (state > 0.02f) {
+            Glass.band(graphics, x1, y1 + 8, x1 + 2, y2 - 8,
+                    fade(Theme.accent(), eased * state), clipTop, clipBottom);
+        }
 
         boolean locked = !unlocked.getAsBoolean();
 
-        String name = ToggleRow.fit(font, label.get(), pillLeft - (x1 + 12) - 6);
-        text(graphics, font, name, x1 + 12, y1 + 8, locked
+        // The disc: the category's colour, the module's first letter
+        int bx = x1 + 9, by = y1 + (height - BADGE) / 2;
+        int disc = locked ? Theme.OFF : Ease.color(Ease.color(badgeColour, 0xFF808080, 0.45f), badgeColour, Math.max(state, hover));
+        Glass.flat(graphics, bx, by, BADGE, BADGE, fade(disc, eased), 8, clipTop, clipBottom);
+        String initial = label.get().isEmpty() ? "?" : label.get().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        text(graphics, font, initial, bx + (BADGE - font.width(initial)) / 2, by + 8, fade(0xFFFFFFFF, eased));
+
+        int pillLeft = x2 - 10 - PILL_W;
+        int textX = bx + BADGE + 8;
+
+        String name = ToggleRow.fit(font, label.get(), pillLeft - textX - 6);
+        text(graphics, font, name, textX, y1 + 10, locked
                 ? fade(Theme.LOCKED, eased)
-                : fade(Ease.color(Theme.TEXT_DIM, Theme.TEXT, Math.max(hover, state)), eased));
-        // Struck through in red: there, but not for this account
-        if (locked && y1 + 12 >= clipTop && y1 + 13 <= clipBottom) {
-            graphics.fill(x1 + 11, y1 + 12, x1 + 13 + font.width(name), y1 + 13, fade(Theme.LOCKED, eased));
+                : fade(Ease.color(Theme.LABEL, Theme.TEXT, Math.max(hover, state)), eased));
+        if (locked && y1 + 14 >= clipTop && y1 + 15 <= clipBottom) {
+            graphics.fill(textX - 1, y1 + 14, textX + 1 + font.width(name), y1 + 15, fade(Theme.LOCKED, eased));
         }
 
         String detail = ToggleRow.fit(font, locked ? lockReason : description,
-                width - 24 - (hasSettings ? 22 : 0));
-        text(graphics, font, detail, x1 + 12, y1 + 22,
-                locked ? fade(Theme.LOCKED, eased * 0.85f) : fade(Theme.TEXT_DIM, eased * 0.85f));
+                x2 - textX - 8 - (hasSettings ? 20 : 0));
+        text(graphics, font, detail, textX, y1 + 24,
+                locked ? fade(Theme.LOCKED, eased * 0.85f) : fade(Theme.TEXT_DIM, eased * 0.9f));
 
-        // The switch: a track that fills and a knob that slides across it.
-        int pillTop = y1 + 7;
+        // The switch
+        int pillTop = y1 + 9;
         Glass.flat(graphics, pillLeft, pillTop, PILL_W, PILL_H,
                 fade(Ease.color(Theme.TRACK, Theme.accent(), state), eased), PILL_H / 2,
                 clipTop, clipBottom);
-
         int knob = pillLeft + 1 + Math.round((PILL_W - PILL_H) * Ease.inOutCubic(state));
         Glass.flat(graphics, knob, pillTop + 1, PILL_H - 2, PILL_H - 2,
                 fade(Ease.color(Theme.KNOB_OFF, Theme.TEXT_ON_ACCENT, state), eased),
                 (PILL_H - 2) / 2, clipTop, clipBottom);
 
-        // Settings live in the bottom right corner as three dots, lit only when
-        // the pointer is actually on them - so the card says what a click will
-        // do before the click happens.
+        // Settings: three dots bottom right, lit under the pointer
         if (hasSettings) {
-            int dot = fade(overGear() ? Theme.accent() : Theme.OFF, eased);
-            int dotY = y2 - 8;
+            int dot = fade(overGear() ? Theme.accent() : Theme.ICON, eased);
+            int dotY = y2 - 9;
             for (int i = 0; i < 3; i++) {
-                Glass.band(graphics, x2 - 26 + i * 6, dotY, x2 - 23 + i * 6, dotY + 2,
+                Glass.band(graphics, x2 - 24 + i * 5, dotY, x2 - 21 + i * 5, dotY + 3,
                         dot, clipTop, clipBottom);
             }
         }

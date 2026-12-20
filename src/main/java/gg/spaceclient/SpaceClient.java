@@ -68,6 +68,7 @@ public class SpaceClient {
      */
     private static KeyMapping middleClickKey;
     private static KeyMapping zoomKey;
+    private static KeyMapping emoteKey;
     private static KeyMapping clipKey;
     private static KeyMapping dropLockKey;
 
@@ -136,6 +137,14 @@ public class SpaceClient {
                 "key.spaceclient.clip",
                 gg.spaceclient.compat.Keys.KEYBOARD,
                 InputConstants.KEY_F9,
+                category
+        ));
+
+        // B for the emote wheel, rebindable in the controls screen
+        emoteKey = Hooks.key(new KeyMapping(
+                "key.spaceclient.emote",
+                gg.spaceclient.compat.Keys.KEYBOARD,
+                InputConstants.KEY_B,
                 category
         ));
 
@@ -257,6 +266,13 @@ public class SpaceClient {
                 gg.spaceclient.compat.Screens.set(new SpaceMenuScreen());
             }
 
+            while (emoteKey.consumeClick()) {
+                if (client.player != null) {
+                    gg.spaceclient.compat.Screens.set(new gg.spaceclient.ui.EmoteWheelScreen());
+                }
+            }
+            gg.spaceclient.emote.Emotes.tick();
+
             // Answered even when the module is off, so a press can say why
             // nothing happened rather than looking like a dead key
             while (clipKey.consumeClick()) {
@@ -289,8 +305,13 @@ public class SpaceClient {
 
             // Who wears which mark. Its own clock, because the list changes far
             // more slowly than the roster does.
+            gg.spaceclient.net.Friends.watchOnline();
+
             if (client.level != null && !inWorld) {
                 inWorld = true;
+                // Signs in to the friends server in the background, so requests
+                // and messages can be announced without opening the screen
+                gg.spaceclient.net.Friends.wake();
                 // Joining is the moment the list is about to matter, so it is
                 // re-read here rather than at the next turn of its own clock.
                 gg.spaceclient.net.Badges.refreshSoon();
@@ -356,7 +377,7 @@ public class SpaceClient {
 
         // Above the rest of the HUD, same as the totem: a message that only
         // shows for five seconds cannot afford to be drawn under a chat line.
-        gg.spaceclient.render.RankToast.draw(graphics, width, height);
+        gg.spaceclient.render.Notifications.draw(graphics, width, height);
 
         if (!(moduleManager.get("totempop") instanceof gg.spaceclient.modules.TotemPopModule totem)) {
             return;

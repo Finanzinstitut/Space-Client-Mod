@@ -61,6 +61,9 @@ public abstract class HudModule extends Module {
      * card takes the colours of the player it shows - overrides this; every
      * other element gets the setting.
      */
+    /** Whether the player wants a plate behind this element. */
+    protected boolean showsBackground() { return background.get(); }
+
     protected int plateColour() { return plateTint(); }
 
     /** How round the plate's corners are; a card-shaped element wants less. */

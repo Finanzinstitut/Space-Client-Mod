@@ -58,7 +58,7 @@ public class ClientSettings {
      * to watch a HUD element change as you switch it. Scaling the menu alone
      * leaves everything else at the size the player chose.
      */
-    public static final int[] MENU_SCALES = {100, 85, 70};
+    public static final int[] MENU_SCALES = {100, 85, 60, 70};
 
     private int menuScale = 100;
 
@@ -121,6 +121,25 @@ public class ClientSettings {
 
     public String uiTheme() { return uiTheme; }
 
+    /**
+     * Which notifications appear top right, by kind (Notifications.Kind):
+     * all on until somebody switches one off.
+     */
+    private final java.util.Set<String> mutedNotices = new java.util.HashSet<>();
+
+    public boolean notifies(String kind) { return !mutedNotices.contains(kind); }
+
+    /** Whether the camera turns round while you play an emote, so you see it. */
+    private boolean emoteCamera = true;
+
+    public boolean emoteCamera() { return emoteCamera; }
+
+    public void setEmoteCamera(boolean value) { emoteCamera = value; }
+
+    public void setNotifies(String kind, boolean on) {
+        if (on) mutedNotices.remove(kind); else mutedNotices.add(kind);
+    }
+
     public void setUiTheme(String value) {
         uiTheme = "DARK".equals(value) ? "DARK" : "LIGHT";
         gg.spaceclient.ui.Theme.sync();
@@ -149,6 +168,10 @@ public class ClientSettings {
         json.addProperty("custom_menu", customMenu);
         json.addProperty("menu_scale", menuScale);
         json.addProperty("ui_theme", uiTheme);
+        com.google.gson.JsonArray muted = new com.google.gson.JsonArray();
+        for (String kind : mutedNotices) muted.add(kind);
+        json.add("muted_notices", muted);
+        json.addProperty("emote_camera", emoteCamera);
     }
 
     public void load(JsonObject json) {
@@ -162,6 +185,11 @@ public class ClientSettings {
             for (int allowed : MENU_SCALES) if (allowed == value) menuScale = value;
         }
         if (json.has("ui_theme")) setUiTheme(json.get("ui_theme").getAsString());
+        if (json.has("emote_camera")) emoteCamera = json.get("emote_camera").getAsBoolean();
+        if (json.has("muted_notices") && json.get("muted_notices").isJsonArray()) {
+            mutedNotices.clear();
+            for (var e : json.getAsJsonArray("muted_notices")) mutedNotices.add(e.getAsString());
+        }
         if (json.has("accent_color")) {
             accent.set(json.get("accent_color").getAsInt());
         }

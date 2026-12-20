@@ -324,9 +324,58 @@ public final class Friends {
         wake();
     }
 
+    private static final java.util.Set<String> onlineSeen = new java.util.HashSet<>();
+    private static long onlineCheckedAt = 0;
+    private static boolean onlineFirst = true;
+
+    /**
+     * Announces friends who start playing with Space Client. Reads the badge
+     * roster the name tags already keep, so it costs no request of its own.
+     */
+    public static void watchOnline() {
+        long now = System.currentTimeMillis();
+        if (now - onlineCheckedAt < 5000) return;
+        onlineCheckedAt = now;
+        if (!Presence.rosterReady()) return;
+        java.util.Set<String> online = new java.util.HashSet<>();
+        for (Person p : friends()) {
+            try {
+                String raw = p.uuid();
+                if (raw.length() == 32) {
+                    raw = raw.substring(0, 8) + "-" + raw.substring(8, 12) + "-" + raw.substring(12, 16)
+                            + "-" + raw.substring(16, 20) + "-" + raw.substring(20);
+                }
+                if (Presence.hasBadge(java.util.UUID.fromString(raw))) online.add(p.uuid());
+            } catch (IllegalArgumentException ignored) { }
+        }
+        if (!onlineFirst) {
+            for (Person p : friends()) {
+                if (online.contains(p.uuid()) && !onlineSeen.contains(p.uuid())) {
+                    gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.ONLINE,
+                            p.name() + " ist online", "spielt jetzt mit Space Client");
+                }
+            }
+        }
+        if (!friends().isEmpty()) onlineFirst = false;
+        onlineSeen.clear();
+        onlineSeen.addAll(online);
+    }
+
+    /** Whether a list has been loaded before, so the first one is not news. */
+    private static volatile boolean listSeen = false;
+
     private static void loadList() {
         JsonObject body = get("/friends");
         if (body == null) return;
+
+        java.util.Set<String> hadIncoming = new java.util.HashSet<>();
+        java.util.Set<String> hadFriends = new java.util.HashSet<>();
+        java.util.Set<String> hadOutgoing = new java.util.HashSet<>();
+        synchronized (Friends.class) {
+            for (Person p : incoming) hadIncoming.add(p.uuid());
+            for (Person p : friends) hadFriends.add(p.uuid());
+            for (Person p : outgoing) hadOutgoing.add(p.uuid());
+        }
 
         synchronized (Friends.class) {
             friends.clear();
@@ -348,6 +397,22 @@ public final class Friends {
         }
         if (body.has("version")) version = body.get("version").getAsLong();
         lastRefresh = System.currentTimeMillis();
+
+        if (listSeen) {
+            for (Person p : incoming()) {
+                if (!hadIncoming.contains(p.uuid())) {
+                    gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.REQUEST,
+                            "Freundschaftsanfrage", p.name() + " \u00B7 im Menü unter Freunde");
+                }
+            }
+            for (Person p : friends()) {
+                if (!hadFriends.contains(p.uuid()) && hadOutgoing.contains(p.uuid())) {
+                    gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.ACCEPTED,
+                            p.name() + " ist jetzt dein Freund", "Anfrage angenommen");
+                }
+            }
+        }
+        listSeen = true;
         // The count only when nothing more useful was said a moment ago: a
         // "group created" or "no player by that name" must stay readable
         // rather than be replaced by the reload that follows it
@@ -594,7 +659,17 @@ public final class Friends {
         }
 
         // Only what arrived while listening is news
-        if (added && !mine && message.sent() >= listeningSince) unread.merge(key, 1, Integer::sum);
+        if (added && !mine && message.sent() >= listeningSince) {
+            unread.merge(key, 1, Integer::sum);
+            // Not while that very conversation is open on screen
+            var open = gg.spaceclient.compat.Screens.current();
+            boolean reading = open instanceof gg.spaceclient.ui.FriendChatScreen chat && chat.showsKey(key);
+            if (!reading) {
+                String who = message.fromName().isEmpty() ? "Nachricht" : message.fromName();
+                gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.MESSAGE,
+                        who, message.text());
+            }
+        }
         changed();
     }
 

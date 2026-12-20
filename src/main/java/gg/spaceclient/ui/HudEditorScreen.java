@@ -72,7 +72,14 @@ public class HudEditorScreen extends Screen {
      * which includes the 640 the game gives you at a gui scale of three - the
      * last of them were drawn off the edge of the screen.
      */
-    private static final int BAR_H = 66;
+    /** The little bar that sits on the selected element. */
+    private static final int CTX_H = 20;
+
+    private record Hit(int x1, int y1, int x2, int y2, Runnable action) {}
+
+    /** Where the context bar's buttons were drawn last frame. */
+    private final List<Hit> ctxHits = new ArrayList<>();
+    private int[] ctxBox = null;
 
     private final Screen parent;
 
@@ -108,14 +115,13 @@ public class HudEditorScreen extends Screen {
 
     private boolean snapping = true;
     private boolean gridOn = false;
-    private boolean panelOpen = true;
+    private boolean panelOpen = false;
 
     /** Key repeat for the arrow keys, which nudge by a pixel. */
     private long nudgedAt = 0L;
     private boolean nudgeFresh = true;
 
     private final List<ElementRow> rows = new ArrayList<>();
-    private SliderRow sizeSlider;
 
     /**
      * First element shown in the panel.
@@ -163,7 +169,7 @@ public class HudEditorScreen extends Screen {
 
     /** How many rows the panel shows, which is as many as fit. */
     private int panelRows() {
-        int room = this.height - panelY() - BAR_H - 40;
+        int room = this.height - panelY() - 60;
         int fits = Math.max(1, (room - 16) / (ROW_H + 2));
         return Math.min(elements().size(), fits);
     }
@@ -173,7 +179,6 @@ public class HudEditorScreen extends Screen {
     }
 
     /** High enough that the hint line below it is not inside the bar. */
-    private int barY()   { return this.height - BAR_H - 26; }
 
     /**
      * Where the editor's own controls are, collected as they are built.
@@ -218,27 +223,46 @@ public class HudEditorScreen extends Screen {
     protected void init() {
         rows.clear();
         chrome.clear();
-        sizeSlider = null;
 
-        buildTopBar();
+        buildDock();
         if (panelOpen) buildPanel();
-        buildBottomBar();
     }
 
-    private void buildTopBar() {
-        int x = 16;
-        x += chip(x, 16, 78, () -> "Elements", () -> panelOpen,
-                () -> { panelOpen = !panelOpen; this.rebuildWidgets(); });
-        x += chip(x, 16, 64, () -> "Snap", () -> snapping,
-                () -> snapping = !snapping);
-        x += chip(x, 16, 58, () -> "Grid", () -> gridOn,
-                () -> gridOn = !gridOn);
+    /** The dock's chips, so they can step aside while something is dragged. */
+    private final List<NavButton> dock = new ArrayList<>();
+    private static final int CHIP_W = 50;
+    private static final int DOCK_W = 5 * CHIP_W + 4 * 3 + 8;
+    private static final int DOCK_H = 22;
 
-        // The way back out of a mistake, and the reason it is not hidden: the
-        // one state this editor can reach that it cannot easily undo is an
-        // element scaled past the edge of the screen, which then has no corner
-        // left to grab.
-        chip(this.width - 16 - 96, 16, 96, () -> "Reset all", () -> false, () -> {
+    /**
+     * The one bar this editor has: five chips in a small floating pill.
+     *
+     * At the bottom, unless the selected element sits there - then at the top.
+     * The old editor had a top bar, a list on the left and a bar across the
+     * whole bottom, and between them the places where HUD elements usually
+     * live were covered.
+     */
+    private boolean dockAtTop() {
+        if (selected == null) return false;
+        int y = selected.getY(this.height);
+        int h = Math.max(12, selected.getScaledHeight());
+        return y + h > this.height - DOCK_H - 30;
+    }
+
+    private int dockX() { return (this.width - DOCK_W) / 2; }
+    private int dockY() { return dockAtTop() ? 6 : this.height - DOCK_H - 6; }
+
+    private void buildDock() {
+        dock.clear();
+        int x = dockX() + 4;
+        int y = dockY() + 3;
+        x += dockChip(x, y, () -> "Elemente", () -> panelOpen,
+                () -> { panelOpen = !panelOpen; this.rebuildWidgets(); });
+        x += dockChip(x, y, () -> "Snap", () -> snapping, () -> snapping = !snapping);
+        x += dockChip(x, y, () -> "Raster", () -> gridOn, () -> gridOn = !gridOn);
+        // The way back out of a mistake: an element scaled past the edge of
+        // the screen has no corner left to grab
+        x += dockChip(x, y, () -> "Reset", () -> false, () -> {
             for (HudModule module : elements()) {
                 module.setScale(1f);
                 module.setLocked(false);
@@ -246,6 +270,17 @@ public class HudEditorScreen extends Screen {
             SpaceClient.getConfigManager().save();
             this.rebuildWidgets();
         });
+        dockChip(x, y, () -> "Fertig", () -> true, this::onClose);
+        reserve(dockX(), dockY(), DOCK_W, DOCK_H);
+    }
+
+    private int dockChip(int x, int y, java.util.function.Supplier<String> label,
+                         java.util.function.BooleanSupplier on, Runnable action) {
+        NavButton chip = new NavButton(x, y, CHIP_W, DOCK_H - 6, NavButton.Style.CHIP,
+                label, on, () -> { if (!justDragged()) action.run(); });
+        this.addRenderableWidget(chip);
+        dock.add(chip);
+        return CHIP_W + 3;
     }
 
     /** Adds a chip and returns the width it used, so a row needs no table. */
@@ -282,70 +317,6 @@ public class HudEditorScreen extends Screen {
             y += ROW_H + 2;
         }
         reserve(panelX(), panelY(), PANEL_W, panelH());
-    }
-
-    /**
-     * The bar for whichever element is selected.
-     *
-     * Rebuilt whenever the selection changes, because the slider carries the
-     * selected element's size as its starting position and a slider cannot be
-     * told a new one on this version - setValue is not a method it is proven to
-     * have, and guessing at it is how a screen ends up silently doing nothing.
-     */
-    private void buildBottomBar() {
-        if (selected == null) return;
-
-        HudModule module = selected;
-        int top = barY();
-
-        // 0 to 250 rather than 50 to 300: the slider's knob sits at value over
-        // maximum, so a range that does not start at zero puts the knob in the
-        // wrong place at every position.
-        int initial = Math.round((module.getScale() - HudModule.MIN_SCALE) * 100f);
-        sizeSlider = new SliderRow(140, top + 6, 150, 16, "Size", initial,
-                Math.round((HudModule.MAX_SCALE - HudModule.MIN_SCALE) * 100f),
-                value -> {
-                    if (module.isLocked()) return;
-                    module.setScale(HudModule.MIN_SCALE + value / 100f);
-                    SpaceClient.getConfigManager().save();
-                })
-                .withFormat(value -> Math.round((HudModule.MIN_SCALE + value / 100f) * 100) + "%");
-        this.addRenderableWidget(sizeSlider);
-
-        int x = 298;
-        x += chip(x, top + 6, 68, () -> module.isLocked() ? "Locked" : "Lock",
-                module::isLocked,
-                () -> {
-                    module.setLocked(!module.isLocked());
-                    SpaceClient.getConfigManager().save();
-                });
-
-        chip(x, top + 6, 70, () -> "Size 100%", () -> false,
-                () -> {
-                    if (module.isLocked()) return;
-                    module.setScale(1f);
-                    SpaceClient.getConfigManager().save();
-                    this.rebuildWidgets();
-                });
-
-        // The nine positions, as three across and three down. They place an
-        // element exactly in a corner or exactly in the middle, which is the
-        // one thing nobody can do by holding a mouse still.
-        int align = 56;
-        String[] across = { "Left", "Centre", "Right" };
-        for (int i = 0; i < across.length; i++) {
-            final int at = i;
-            align += chip(align, top + 36, 50, () -> across[at], () -> false,
-                    () -> alignX(module, at * 0.5f));
-        }
-        align += 8;
-        String[] down = { "Top", "Middle", "Bottom" };
-        for (int i = 0; i < down.length; i++) {
-            final int at = i;
-            align += chip(align, top + 36, 50, () -> down[at], () -> false,
-                    () -> alignY(module, at * 0.5f));
-        }
-        reserve(8, top - 4, this.width - 16, BAR_H);
     }
 
     private void alignX(HudModule module, float where) {
@@ -392,7 +363,16 @@ public class HudEditorScreen extends Screen {
             pressY = mouseY;
             moved = false;
 
-            if (!overChrome(mouseX, mouseY)) {
+            boolean onContext = ctxBox != null && mouseX >= ctxBox[0] && mouseX < ctxBox[2]
+                    && mouseY >= ctxBox[1] && mouseY < ctxBox[3];
+            if (onContext) {
+                for (Hit hit : List.copyOf(ctxHits)) {
+                    if (mouseX >= hit.x1() && mouseX < hit.x2() && mouseY >= hit.y1() && mouseY < hit.y2()) {
+                        hit.action().run();
+                        break;
+                    }
+                }
+            } else if (!overChrome(mouseX, mouseY)) {
                 if (selected != null && !selected.isLocked() && overGrip(selected, mouseX, mouseY)) {
                     resizing = selected;
                 } else {
@@ -431,9 +411,12 @@ public class HudEditorScreen extends Screen {
             // drag across empty space ends over a button just as easily, and
             // without the stamp that release would press it.
             if (moved) droppedAt = System.currentTimeMillis();
+            boolean wasMoving = dragging != null && moved;
             dragging = null;
             resizing = null;
             moved = false;
+            // The dock may have to change sides now
+            if (wasMoving) this.rebuildWidgets();
 
             // The slider was built with the size the element had when it was
             // selected, and this version gives no way to tell one a new
@@ -589,7 +572,10 @@ public class HudEditorScreen extends Screen {
         float age = Ease.clamp01((System.currentTimeMillis() - openedAt) / 200f);
         float shown = Ease.outCubic(age);
 
-        graphics.fill(0, 0, this.width, this.height, (int) (0xA0 * shown) << 24);
+        // A light veil: the world stays readable, so a position can be judged
+        // against what is really behind it
+        graphics.fill(0, 0, this.width, this.height, (int) (0x50 * shown) << 24);
+        for (NavButton chip : dock) chip.visible = dragging == null && resizing == null;
 
         guidesX.clear();
         guidesY.clear();
@@ -623,26 +609,96 @@ public class HudEditorScreen extends Screen {
                         Theme.accent(), 1);
             }
         }
-        if (selected != null) {
-            Glass.pill(graphics, 8, barY() - 4, this.width - 16, BAR_H, Theme.PANEL, 12);
-            // The name and where it sits. The size is not repeated here: the
-            // slider two inches to the right already carries it, and two
-            // numbers that have to agree are two numbers that can disagree.
-            String name = ToggleRow.fit(this.font, selected.getName(), 110);
-            graphics.text(this.font, name, 18, barY() + 10, Theme.TEXT, false);
-            graphics.text(this.font,
-                    selected.getX(this.width) + ", " + selected.getY(this.height),
-                    18, barY() + 24, Theme.OFF, false);
-            graphics.text(this.font, "Align", 18, barY() + 40, Theme.OFF, false);
+        // The dock's plate, behind its chips
+        if (dragging == null && resizing == null) {
+            Glass.pill(graphics, dockX(), dockY(), DOCK_W, DOCK_H, 0xE6111219, DOCK_H / 2);
         }
+        contextBar(graphics, mouseX, mouseY);
 
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
         header(graphics);
 
-        if (age < 1f) {
-            graphics.fill(0, 0, this.width, this.height, (int) ((1f - shown) * 255) << 24);
+    }
+
+    /**
+     * The selected element's own controls, on a small bar right next to it:
+     * smaller and larger, back to 100 %, lock, and the nine positions as a
+     * three by three grid. Below the element, or above it when there is no
+     * room below. Drawn and hit-tested here, so it can follow the element.
+     */
+    private void contextBar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        ctxHits.clear();
+        ctxBox = null;
+        HudModule m = selected;
+        if (m == null || dragging != null || resizing != null) return;
+
+        Font font = this.font;
+        String name = ToggleRow.fit(font, m.getName(), 84);
+        String size = Math.round(m.getScale() * 100) + "%";
+        int w = 8 + font.width(name) + 8 + 14 + 32 + 14 + 6 + 34 + 6 + 44 + 6 + 20 + 6;
+        int ex = m.getX(this.width), ey = m.getY(this.height);
+        int eh = Math.max(12, m.getScaledHeight());
+        int x = Math.max(4, Math.min(this.width - w - 4, ex - 2));
+        int y = ey + eh + 6;
+        if (y + CTX_H > this.height - 4) y = ey - CTX_H - 6;
+        if (y < 4) y = Math.min(this.height - CTX_H - 4, ey + 4);
+        ctxBox = new int[]{x, y, x + w, y + CTX_H};
+
+        Glass.pill(graphics, x, y, w, CTX_H, 0xEE111219, CTX_H / 2);
+        int cx = x + 8;
+        int ty = y + (CTX_H - 8) / 2;
+        graphics.text(font, name, cx, ty, 0xFFFFFFFF, false);
+        cx += font.width(name) + 8;
+
+        boolean locked = m.isLocked();
+        cx = ctxButton(graphics, cx, y, 14, "-", mouseX, mouseY, !locked, () -> {
+            m.setScale(m.getScale() - 0.1f);
+            SpaceClient.getConfigManager().save();
+        });
+        graphics.text(font, size, cx + (32 - font.width(size)) / 2, ty, 0xFFC9CCDA, false);
+        cx += 32;
+        cx = ctxButton(graphics, cx, y, 14, "+", mouseX, mouseY, !locked, () -> {
+            m.setScale(m.getScale() + 0.1f);
+            SpaceClient.getConfigManager().save();
+        });
+        cx += 6;
+        cx = ctxButton(graphics, cx, y, 34, "100%", mouseX, mouseY, !locked, () -> {
+            m.setScale(1f);
+            SpaceClient.getConfigManager().save();
+        });
+        cx += 6;
+        cx = ctxButton(graphics, cx, y, 44, locked ? "Locked" : "Lock", mouseX, mouseY, true, () -> {
+            m.setLocked(!m.isLocked());
+            SpaceClient.getConfigManager().save();
+        });
+        cx += 6;
+
+        // The nine positions as a grid of dots: top left is the top left corner
+        int gx = cx, gy = y + 2;
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) {
+                int dx = gx + col * 6, dy = gy + row * 6;
+                boolean over = mouseX >= dx && mouseX < dx + 6 && mouseY >= dy && mouseY < dy + 6;
+                graphics.fill(dx + 1, dy + 1, dx + 5, dy + 5, over ? Theme.accent() : 0xFF8D91A6);
+                final int fc = col, fr = row;
+                ctxHits.add(new Hit(dx, dy, dx + 6, dy + 6, () -> {
+                    alignX(m, fc * 0.5f);
+                    alignY(m, fr * 0.5f);
+                }));
+            }
         }
+    }
+
+    private int ctxButton(GuiGraphicsExtractor graphics, int x, int barY, int w, String label,
+                          int mouseX, int mouseY, boolean enabled, Runnable action) {
+        int y = barY + 3, h = CTX_H - 6;
+        boolean over = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+        Glass.flat(graphics, x, y, w, h, over ? Theme.accent() : 0xFF262836, h / 2);
+        graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + (h - 8) / 2 + 1,
+                enabled ? 0xFFFFFFFF : 0xFF5C6072, false);
+        if (enabled) ctxHits.add(new Hit(x, y, x + w, y + h, action));
+        return x + w;
     }
 
     private void drawElements(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
@@ -683,7 +739,7 @@ public class HudEditorScreen extends Screen {
                 Glass.pill(graphics, gripX, gripY, GRIP, GRIP, colour, 3);
             }
 
-            if (hovered || pick || live) {
+            if ((hovered && !pick) || live) {
                 String label = module.getName();
                 if (module.isLocked()) label = label + "  locked";
                 else if (live) label = label + "  " + Math.round(module.getScale() * 100) + "%";
@@ -707,21 +763,25 @@ public class HudEditorScreen extends Screen {
     }
 
     private void header(GuiGraphicsExtractor graphics) {
+        // A single line next to the dock, only while nothing is picked: the
+        // picked element has its own bar, and the top of the screen is where
+        // HUD elements live
+        if (dragging != null || resizing != null || selected != null) return;
         Font font = this.font;
-        graphics.text(font, "HUD EDITOR", 16, 44, Theme.TEXT_DIM, false);
-        graphics.text(font, hint(), 16, this.height - 20, Theme.TEXT_DIM, false);
-        String back = "Esc to go back";
-        graphics.text(font, back, this.width - 16 - font.width(back),
-                this.height - 20, Theme.OFF, false);
+        String text = hint();
+        int w = font.width(text) + 16;
+        int y = dockAtTop() ? dockY() + DOCK_H + 4 : dockY() - 20;
+        Glass.pill(graphics, (this.width - w) / 2, y, w, 16, 0xB0111219, 8);
+        graphics.text(font, text, (this.width - font.width(text)) / 2, y + 4, 0xFFC9CCDA, false);
     }
 
     private String hint() {
-        if (resizing != null) return "Pull to resize - let go to keep it";
-        if (dragging != null) return "Pull to move - let go to place it";
+        if (resizing != null) return "Größe ziehen";
+        if (dragging != null) return "Verschieben";
         if (selected != null) {
-            return "Drag to move  ·  corner to resize  ·  scroll to size  ·  arrows to nudge";
+            return "Ziehen  ·  Ecke = Größe  ·  Pfeiltasten = 1 Pixel  ·  Leiste am Element";
         }
-        return "Click an element to pick it, or choose one on the left";
+        return "Klick ein Element an  ·  ziehen  ·  Mausrad = Größe  ·  Esc = fertig";
     }
 
     // ---------------- resizing by wheel ----------------

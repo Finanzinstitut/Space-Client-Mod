@@ -69,8 +69,14 @@ public final class Lyrics {
      * word being sung (character positions, end exclusive), or -1 when no
      * word is - an instrumental gap, or before the line's first word.
      */
-    public record Moment(String text, int wordStart, int wordEnd) {
-        public static final Moment NONE = new Moment("", -1, -1);
+    /**
+     * The line being sung, the word in it, and how far through that word the
+     * singer is (0 to 1) - which is what lets the lyric bar run a wave across
+     * the letters instead of lighting the whole word at once.
+     */
+    public record Moment(String text, int wordStart, int wordEnd, float wordProgress) {
+        public static final Moment NONE = new Moment("", -1, -1, 0f);
+        public Moment(String text, int wordStart, int wordEnd) { this(text, wordStart, wordEnd, 1f); }
         public boolean isEmpty() { return text.isEmpty(); }
         public boolean hasWord() { return wordStart >= 0 && wordEnd > wordStart; }
     }
@@ -183,7 +189,16 @@ public final class Lyrics {
             else break;
         }
         if (word < 0) return new Moment(found.text(), -1, -1);
-        return new Moment(found.text(), found.wordStart()[word], found.wordEnd()[word]);
+
+        // From this word's start to the next word's, or a short span sized
+        // by its letters when it is the last one on the line
+        double start = found.wordAt()[word];
+        int letters = found.wordEnd()[word] - found.wordStart()[word];
+        double end = word + 1 < found.wordAt().length
+                ? found.wordAt()[word + 1]
+                : start + Math.max(0.35, letters * 0.09);
+        float progress = (float) Math.max(0.0, Math.min(1.0, (position - start) / Math.max(0.05, end - start)));
+        return new Moment(found.text(), found.wordStart()[word], found.wordEnd()[word], progress);
     }
 
     /** Drops everything, for when the setting goes off. */

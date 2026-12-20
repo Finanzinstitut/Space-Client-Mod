@@ -125,6 +125,9 @@ public final class Presence {
      * Negative until the first roster has arrived, so a readout can say "not
      * known yet" instead of confidently showing a zero.
      */
+    /** Whether the roster has arrived at least once. */
+    public static boolean rosterReady() { return rosterLoaded; }
+
     public static int onlineCount() {
         return rosterLoaded ? badged.size() : -1;
     }

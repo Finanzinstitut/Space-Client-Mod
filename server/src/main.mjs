@@ -6,6 +6,7 @@
  *   /proxy/...     lyrics and covers, cached (LRCLIB, NetEase, Deezer, iTunes)
  *   /health        is it up
  *   /tunnel/...    hosted worlds without a router (HTTP upgrade; players on TUNNEL_PORT)
+ *   /emotes/...    who plays which emote, and the custom emotes (server/emotes, DATA_DIR/emotes)
  *   /admin/import-friends   one-time move of the Cloudflare D1 data (needs IMPORT_KEY)
  *
  * Settings come from the environment (install.sh writes them to
@@ -27,9 +28,10 @@ import { openD1 } from "./d1.mjs";
 import { badges } from "./badges.mjs";
 import { proxy } from "./proxy.mjs";
 import { tunnels } from "./tunnel.mjs";
+import { emotes } from "./emotes.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 export function createApp(options = {}) {
   const dataDir = options.dataDir || process.env.DATA_DIR || "/var/lib/spaceclient-server";
@@ -51,6 +53,10 @@ export function createApp(options = {}) {
     publicHost: options.publicHost || process.env.PUBLIC_HOST || "92-5-178-223.sslip.io",
     publicPort: Number(options.tunnelPort || process.env.TUNNEL_PORT || 25565),
   });
+  const emote = emotes({
+    identify: (token) => badge.identify(token),
+    dirs: [join(here, "../emotes"), join(dataDir, "emotes")],
+  });
   const started = Date.now();
 
   async function handle(request, client) {
@@ -60,7 +66,7 @@ export function createApp(options = {}) {
     if (path === "/" || path === "/health") {
       return Response.json({
         ok: true, service: "spaceclient-server", version: VERSION, twitch: badge.twitchReady,
-        uptime: Math.round((Date.now() - started) / 1000), cache: cache.stats, worlds: tunnel.stats(),
+        uptime: Math.round((Date.now() - started) / 1000), cache: cache.stats, worlds: tunnel.stats(), emotes: emote.stats(),
       });
     }
     if (path === "/friends" || path.startsWith("/friends/")) {
@@ -70,6 +76,7 @@ export function createApp(options = {}) {
     }
     if (path.startsWith("/badges/")) return badge.fetch(request, path.slice("/badges".length));
     if (path.startsWith("/proxy/")) return cache.fetch(request, path.slice("/proxy".length), client);
+    if (path.startsWith("/emotes/")) return emote.fetch(request, path.slice("/emotes".length), url);
     if (path === "/admin/import-friends" && request.method === "POST") {
       if (!importKey || !sameSecret(request.headers.get("Authorization") || "", "Bearer " + importKey)) {
         return Response.json({ ok: false, error: "wrong key" }, { status: 401 });
@@ -84,7 +91,7 @@ export function createApp(options = {}) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  return { handle, friendsDb, tunnel };
+  return { handle, friendsDb, tunnel, badge };
 }
 
 function sameSecret(a, b) {
