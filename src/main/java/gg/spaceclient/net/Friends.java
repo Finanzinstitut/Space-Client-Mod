@@ -146,6 +146,15 @@ public final class Friends {
     public static boolean signedIn() { return !token.isEmpty(); }
 
     public static synchronized List<Person> friends() { return List.copyOf(friends); }
+
+    /** Whether a player's uuid, with or without dashes, is one of this account's friends. */
+    public static synchronized boolean isFriend(String uuid) {
+        String wanted = uuid.replace("-", "").toLowerCase(java.util.Locale.ROOT);
+        for (Person p : friends) {
+            if (p.uuid().replace("-", "").toLowerCase(java.util.Locale.ROOT).equals(wanted)) return true;
+        }
+        return false;
+    }
     public static synchronized List<Person> incoming() { return List.copyOf(incoming); }
     public static synchronized List<Person> outgoing() { return List.copyOf(outgoing); }
     public static synchronized List<Group> groups() { return List.copyOf(groups); }
@@ -664,10 +673,14 @@ public final class Friends {
             // Not while that very conversation is open on screen
             var open = gg.spaceclient.compat.Screens.current();
             boolean reading = open instanceof gg.spaceclient.ui.FriendChatScreen chat && chat.showsKey(key);
-            if (!reading) {
-                String who = message.fromName().isEmpty() ? "Nachricht" : message.fromName();
+            String who = message.fromName().isEmpty() ? "Jemand" : message.fromName();
+            if (Invites.received(message.from(), who, message.text())) {
+                // An invitation is news even with the chat open: it says where to click
                 gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.MESSAGE,
-                        who, message.text());
+                        who + " lädt dich ein", "Right Shift \u203A Beitreten");
+            } else if (!reading) {
+                gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.MESSAGE,
+                        message.fromName().isEmpty() ? "Nachricht" : message.fromName(), message.text());
             }
         }
         changed();

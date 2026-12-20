@@ -251,7 +251,7 @@ public class FriendChatScreen extends Screen {
         String who = isGroup() && !line.mine() ? line.fromName() + "  " : "";
         int whoWidth = this.font.width(who);
 
-        String text = clip(line.text(), PANEL_W - 60 - whoWidth);
+        String text = clip(gg.spaceclient.net.Invites.describe(line.text()), PANEL_W - 60 - whoWidth);
         int width = whoWidth + this.font.width(text) + 16;
         int x = line.mine() ? left + PANEL_W - width : left;
 
