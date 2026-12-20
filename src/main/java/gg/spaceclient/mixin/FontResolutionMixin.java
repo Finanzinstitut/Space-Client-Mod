@@ -22,6 +22,7 @@ public abstract class FontResolutionMixin {
     private float spaceclient$resolution(float oversample) {
         var location = ((TrueTypeGlyphProviderDefinition) (Object) this).location();
         if (!"spaceclient".equals(location.getNamespace())) return oversample;
-        return FontPacks.rasterScale();
+        // 2.0 marks the menus' own font set (font/ui_*.json), anything else the game's
+        return oversample == 2.0f ? FontPacks.menuRasterScale() : FontPacks.rasterScale();
     }
 }

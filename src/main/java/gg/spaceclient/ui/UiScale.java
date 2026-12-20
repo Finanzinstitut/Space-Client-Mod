@@ -74,6 +74,13 @@ public final class UiScale {
         return name.startsWith("gg.spaceclient.ui.");
     }
 
+    private static boolean drawing = false;
+
+    /** True while a Space Client screen is drawing itself at its own scale (ScreenScaleMixin). */
+    public static boolean drawing() { return drawing; }
+
+    public static void setDrawing(boolean on) { drawing = on; }
+
     public static boolean active() {
         return applies(gg.spaceclient.compat.Screens.current()) && factor() != 1f;
     }

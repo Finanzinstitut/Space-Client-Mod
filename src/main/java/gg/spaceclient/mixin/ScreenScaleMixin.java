@@ -35,6 +35,7 @@ public abstract class ScreenScaleMixin {
         gg.spaceclient.ui.Theme.sync();
         if (!UiScale.applies((Screen) (Object) this)) return;
         float f = UiScale.factor();
+        UiScale.setDrawing(f != 1f);
         graphics.pose().pushMatrix();
         graphics.pose().scale(f, f);
     }
@@ -42,6 +43,7 @@ public abstract class ScreenScaleMixin {
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("RETURN"), require = 0)
     private void spaceclient$scaleOut(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (!UiScale.applies((Screen) (Object) this)) return;
+        UiScale.setDrawing(false);
         graphics.pose().popMatrix();
     }
 }
