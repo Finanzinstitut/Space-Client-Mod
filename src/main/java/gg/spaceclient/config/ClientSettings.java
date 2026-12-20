@@ -129,6 +129,13 @@ public class ClientSettings {
 
     public boolean notifies(String kind) { return !mutedNotices.contains(kind); }
 
+    /** Whether the camera turns round while you play an emote, so you see it. */
+    private boolean emoteCamera = true;
+
+    public boolean emoteCamera() { return emoteCamera; }
+
+    public void setEmoteCamera(boolean value) { emoteCamera = value; }
+
     public void setNotifies(String kind, boolean on) {
         if (on) mutedNotices.remove(kind); else mutedNotices.add(kind);
     }
@@ -164,6 +171,7 @@ public class ClientSettings {
         com.google.gson.JsonArray muted = new com.google.gson.JsonArray();
         for (String kind : mutedNotices) muted.add(kind);
         json.add("muted_notices", muted);
+        json.addProperty("emote_camera", emoteCamera);
     }
 
     public void load(JsonObject json) {
@@ -177,6 +185,7 @@ public class ClientSettings {
             for (int allowed : MENU_SCALES) if (allowed == value) menuScale = value;
         }
         if (json.has("ui_theme")) setUiTheme(json.get("ui_theme").getAsString());
+        if (json.has("emote_camera")) emoteCamera = json.get("emote_camera").getAsBoolean();
         if (json.has("muted_notices") && json.get("muted_notices").isJsonArray()) {
             mutedNotices.clear();
             for (var e : json.getAsJsonArray("muted_notices")) mutedNotices.add(e.getAsString());

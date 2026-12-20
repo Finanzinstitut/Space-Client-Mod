@@ -39,7 +39,8 @@
     "DropLockDropMixin",
     "DropLockSlotMixin",
     "ScreenScaleMixin",
-    "MouseScaleMixin"
+    "MouseScaleMixin",
+    "PlayerModelEmoteMixin"
   ],
   "injectors": {
     "defaultRequire": 0

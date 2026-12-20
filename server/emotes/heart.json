@@ -1,0 +1,12 @@
+{
+  "id": "heart",
+  "name": "Heart",
+  "duration": 2.4,
+  "loop": false,
+  "frames": [
+    { "t": 0.0, "rightArm": [0, 0, 0], "leftArm": [0, 0, 0] },
+    { "t": 0.35, "rightArm": [-150, -20, -35], "leftArm": [-150, 20, 35], "head": [-10, 0, 0] },
+    { "t": 1.9, "rightArm": [-150, -20, -35], "leftArm": [-150, 20, 35], "head": [-10, 0, 0] },
+    { "t": 2.4, "rightArm": [0, 0, 0], "leftArm": [0, 0, 0], "head": [0, 0, 0] }
+  ]
+}

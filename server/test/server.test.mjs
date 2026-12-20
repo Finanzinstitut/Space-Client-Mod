@@ -152,3 +152,31 @@ test("a D1 export moves in, and a wrong key is turned away", async () => {
     assert.equal(row.name, "Alice_MC");
   } finally { s.close(); }
 });
+
+test("emotes: play, see, stop, custom list", async () => {
+  const s = await start();
+  try {
+    const session = await (await call(s.base + "/badges/np/session", { method: "POST",
+      headers: { "X-Space-Name": "Alice_MC", "X-Space-Server": "abc123" } })).json();
+    const auth = { Authorization: "Bearer " + session.token, "content-type": "application/json" };
+
+    const list = await (await call(s.base + "/emotes/list")).json();
+    assert.ok(list.emotes.some((e) => e.id === "heart"), "the repository's custom emote is listed");
+
+    assert.equal((await call(s.base + "/emotes/play", { method: "POST", body: '{"emote":"wave"}' })).status, 401);
+    assert.equal((await call(s.base + "/emotes/play", { method: "POST", headers: auth, body: '{"emote":"../x"}' })).status, 400);
+    const played = await (await call(s.base + "/emotes/play", { method: "POST", headers: auth, body: '{"emote":"wave"}' })).json();
+    assert.equal(played.ok, true);
+
+    const seen = await (await call(s.base + "/emotes/active?uuids=11111111-1111-1111-1111-111111111111,2222")).json();
+    assert.equal(seen.plays.length, 1);
+    assert.equal(seen.plays[0].emote, "wave");
+    assert.ok(seen.now >= seen.plays[0].at);
+
+    assert.equal((await call(s.base + "/emotes/play", { method: "POST", headers: auth, body: '{"emote":"clap"}' })).status, 429);
+
+    await call(s.base + "/emotes/play", { method: "DELETE", headers: auth });
+    const after = await (await call(s.base + "/emotes/active?uuids=11111111111111111111111111111111")).json();
+    assert.equal(after.plays.length, 0);
+  } finally { s.close(); }
+});

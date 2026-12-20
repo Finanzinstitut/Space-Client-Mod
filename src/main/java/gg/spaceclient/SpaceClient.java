@@ -68,6 +68,7 @@ public class SpaceClient {
      */
     private static KeyMapping middleClickKey;
     private static KeyMapping zoomKey;
+    private static KeyMapping emoteKey;
     private static KeyMapping clipKey;
     private static KeyMapping dropLockKey;
 
@@ -136,6 +137,14 @@ public class SpaceClient {
                 "key.spaceclient.clip",
                 gg.spaceclient.compat.Keys.KEYBOARD,
                 InputConstants.KEY_F9,
+                category
+        ));
+
+        // B for the emote wheel, rebindable in the controls screen
+        emoteKey = Hooks.key(new KeyMapping(
+                "key.spaceclient.emote",
+                gg.spaceclient.compat.Keys.KEYBOARD,
+                InputConstants.KEY_B,
                 category
         ));
 
@@ -256,6 +265,13 @@ public class SpaceClient {
             while (menuKey.consumeClick()) {
                 gg.spaceclient.compat.Screens.set(new SpaceMenuScreen());
             }
+
+            while (emoteKey.consumeClick()) {
+                if (client.player != null) {
+                    gg.spaceclient.compat.Screens.set(new gg.spaceclient.ui.EmoteWheelScreen());
+                }
+            }
+            gg.spaceclient.emote.Emotes.tick();
 
             // Answered even when the module is off, so a press can say why
             // nothing happened rather than looking like a dead key
