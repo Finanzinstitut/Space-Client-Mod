@@ -14,6 +14,8 @@ public record FontStyle(String id, String label, String file, String note) {
 
     /** The config value written when nothing has been chosen yet. */
     public static final String DEFAULT = "DEFAULT";
+    /** The brand typeface, and what a fresh install starts with. */
+    public static final String INTER = "INTER";
 
     /**
      * Vanilla comes first so the least surprising option is the one your eye
@@ -27,6 +29,8 @@ public record FontStyle(String id, String label, String file, String note) {
      * gone; the same override is now this entry, off by default.
      */
     public static final List<FontStyle> ALL = List.of(
+            new FontStyle(INTER, "Inter", "inter",
+                    "Space Client's own typeface, everywhere"),
             new FontStyle(DEFAULT, "Minecraft", null,
                     "The font the game ships with"),
             new FontStyle("SMOOTH", "Smooth", "smooth",
