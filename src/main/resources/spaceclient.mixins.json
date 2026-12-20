@@ -43,7 +43,8 @@
     "PlayerModelEmoteMixin",
     "FontSmoothMixin",
     "FontResolutionMixin",
-    "FontMenuMixin"
+    "FontMenuMixin",
+    "FontGlyphOffsetMixin"
   ],
   "injectors": {
     "defaultRequire": 0

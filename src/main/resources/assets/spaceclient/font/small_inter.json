@@ -1,0 +1,31 @@
+{
+  "_comment": [
+    "Inter at three quarters size, rasterised at that size instead of scaled down from the full one.",
+    "oversample 1.0: FontResolutionMixin rasterises it at the game's GUI scale."
+  ],
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "spaceclient:inter.ttf",
+      "size": 7.125,
+      "oversample": 1.0,
+      "shift": [
+        0.0,
+        0.0
+      ],
+      "skip": []
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    }
+  ]
+}
