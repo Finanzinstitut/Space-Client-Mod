@@ -31,34 +31,27 @@ public class HostWorldScreen extends Screen {
     @Override
     protected void init() {
         int left = panelLeft();
-        int y = 96;
+        int half = (PANEL_W - 8) / 2;
+        int right = left + half + 8;
+        int y = 90;
 
-        this.addRenderableWidget(new FlatButton(
-                left, y, PANEL_W, 24,
-                () -> "Game mode: " + name(mode),
-                () -> true,
-                () -> { mode = next(mode); this.rebuildWidgets(); }));
-
-        y += 30;
-        this.addRenderableWidget(new FlatButton(
-                left, y, PANEL_W, 24,
-                () -> "Cheats: " + (cheats ? "on" : "off"),
-                () -> cheats,
+        // The four choices two to a row, so the status still fits below on a small window
+        this.addRenderableWidget(new FlatButton(left, y, half, 24,
+                () -> "Mode: " + name(mode), () -> false,
+                () -> { mode = next(mode); this.rebuildWidgets(); }).asAction());
+        this.addRenderableWidget(new FlatButton(right, y, half, 24,
+                () -> "Cheats", () -> cheats,
                 () -> { cheats = !cheats; this.rebuildWidgets(); }));
+        y += 28;
+        this.addRenderableWidget(new FlatButton(left, y, half, 24,
+                () -> "Offline accounts", WorldHost::allowsOffline,
+                () -> { WorldHost.setAllowOffline(!WorldHost.allowsOffline()); this.rebuildWidgets(); }));
+        this.addRenderableWidget(new FlatButton(right, y, half, 24,
+                () -> "Nur Freunde", WorldHost::friendsOnly,
+                () -> { WorldHost.setFriendsOnly(!WorldHost.friendsOnly()); this.rebuildWidgets(); }));
 
-        y += 30;
-        this.addRenderableWidget(new FlatButton(
-                left, y, PANEL_W, 24,
-                () -> "Offline accounts: " + (WorldHost.allowsOffline() ? "allowed" : "no"),
-                WorldHost::allowsOffline,
-                () -> {
-                    WorldHost.setAllowOffline(!WorldHost.allowsOffline());
-                    this.rebuildWidgets();
-                }));
-
-        y += 46;
+        y += 34;
         boolean hosting = WorldHost.isHosting();
-
         this.addRenderableWidget(new FlatButton(
                 left, y, PANEL_W, 26,
                 () -> hosting ? "Close world" : "Host World",
@@ -72,15 +65,17 @@ public class HostWorldScreen extends Screen {
         // Only worth showing once there is somebody to manage
         if (hosting) {
             y += 32;
-            this.addRenderableWidget(new FlatButton(
-                    left, y, PANEL_W, 24,
-                    () -> "Manage players",
+            this.addRenderableWidget(new FlatButton(left, y, half, 24,
+                    () -> gg.spaceclient.net.Invites.canInvite() ? "Freunde einladen" : "Einladen (warte..)",
                     () -> false,
-                    () -> Screens.open(new HostPlayersScreen(this)))
+                    () -> { if (gg.spaceclient.net.Invites.canInvite()) Screens.open(new InviteScreen(this)); })
                     .asAction());
+            this.addRenderableWidget(new FlatButton(right, y, half, 24,
+                    () -> "Manage players", () -> false,
+                    () -> Screens.open(new HostPlayersScreen(this))).asAction());
 
             if (!WorldHost.address().isEmpty()) {
-                y += 30;
+                y += 28;
                 this.addRenderableWidget(new FlatButton(
                         left, y, PANEL_W, 24,
                         () -> copied ? "Copied!" : "Copy address",
@@ -121,7 +116,7 @@ public class HostWorldScreen extends Screen {
         if (WorldHost.allowsOffline()) {
             graphics.text(this.font,
                     "Anyone who can reach the world may pick any name.",
-                    left, 190, Theme.WARN, false);
+                    left, this.height - 110, Theme.WARN, false);
         }
 
         int y = this.height - 96;

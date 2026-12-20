@@ -47,6 +47,16 @@ public final class WorldHost {
      */
     private static volatile boolean allowOffline = false;
 
+    /**
+     * Only the host's Space Client friends may stay in the world. Anyone else
+     * is sent away with a line saying why, a tick after they arrive.
+     */
+    private static volatile boolean friendsOnly = false;
+
+    public static boolean friendsOnly() { return friendsOnly; }
+
+    public static void setFriendsOnly(boolean value) { friendsOnly = value; }
+
     public static boolean allowsOffline() { return allowOffline; }
 
     public static void setAllowOffline(boolean value) { allowOffline = value; }
@@ -172,6 +182,13 @@ public final class WorldHost {
      * tunnel down with it, so its address stops leading anywhere.
      */
     public static void tick() {
+        if (friendsOnly && isHosting()) {
+            for (var player : HostAdmin.players()) {
+                if (HostAdmin.isHost(player)) continue;
+                if (gg.spaceclient.net.Friends.isFriend(player.getUUID().toString())) continue;
+                HostAdmin.kick(player, "Diese Welt ist nur für Freunde des Hosts offen.");
+            }
+        }
         if (tunneled && !isHosting()) {
             Tunnel.close();
             tunneled = false;

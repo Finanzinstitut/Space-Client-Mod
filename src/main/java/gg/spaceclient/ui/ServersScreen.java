@@ -872,6 +872,21 @@ public class ServersScreen extends Screen {
         if (!started) SpaceClient.LOGGER.warn("Reconnect could not start a connection");
     }
 
+    /** Joins an address from anywhere (an invitation), with this screen to go back to. */
+    public static boolean joinAddress(Screen back, String name, String address) {
+        Object server = newServerData(name, address);
+        if (server == null) return false;
+        lastJoined = server;
+        lastJoinedName = name;
+        Object parsed = Construct.call(
+                "net.minecraft.client.multiplayer.resolver.ServerAddress", "parseString", address);
+        boolean started = Construct.invoked(
+                "net.minecraft.client.gui.screens.ConnectScreen", "startConnecting",
+                back, Minecraft.getInstance(), parsed, server);
+        if (!started) SpaceClient.LOGGER.warn("Could not join {}", address);
+        return started;
+    }
+
     /** Whether there is anything to reconnect to. */
     public static boolean hasLastServer() { return lastJoined != null; }
 
@@ -921,7 +936,7 @@ public class ServersScreen extends Screen {
      * inner class that moves - and passing null instead writes a broken line
      * into servers.dat, which is a file the game then refuses to read.
      */
-    private Object newServerData(String name, String address) {
+    private static Object newServerData(String name, String address) {
         try {
             Class<?> type = gg.spaceclient.compat.Names.forName("net.minecraft.client.multiplayer.ServerData");
             Constructor<?>[] constructors = type.getConstructors();

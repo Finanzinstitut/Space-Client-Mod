@@ -264,7 +264,8 @@ public class SpaceClient {
             gg.spaceclient.input.RawKeyboard.markReady();
 
             while (menuKey.consumeClick()) {
-                gg.spaceclient.compat.Screens.set(new SpaceMenuScreen());
+                // The small quick menu first; the full mod menu is one click from it
+                gg.spaceclient.compat.Screens.set(new gg.spaceclient.ui.QuickMenuScreen());
             }
 
             while (emoteKey.consumeClick()) {
