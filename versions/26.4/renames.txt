@@ -18,3 +18,5 @@
 \(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci\) => (GuiGraphicsExtractor graphics, CallbackInfo ci)
 # The HUD's own passes no longer get the frame time either
 \(GuiGraphicsExtractor graphics, net\.minecraft\.client\.DeltaTracker delta, CallbackInfo ci\) => (GuiGraphicsExtractor graphics, CallbackInfo ci)
+# ...and is read through its getter
+\.visible\b(?!\s*=[^=]) => .isVisible()

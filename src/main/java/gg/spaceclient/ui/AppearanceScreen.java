@@ -44,8 +44,7 @@ public class AppearanceScreen extends Screen {
         };
     }
 
-    /** Where the wheel sits, so the preview can stand beside it. */
-    private int wheelY = 0;
+    private ColorPicker accentPicker;
 
     @Override
     protected void init() {
@@ -53,8 +52,10 @@ public class AppearanceScreen extends Screen {
         int left = panelLeft();
         int y = 90;
 
+        // Two to a row, so the colour picker below has the room it needs
+        int half = (PANEL_W - GAP) / 2;
         this.addRenderableWidget(new FlatButton(
-                left, y, PANEL_W, ROW_H,
+                left, y, half, ROW_H,
                 () -> "Background: " + prettyStyle(settings.backgroundStyle()),
                 () -> false,
                 () -> {
@@ -62,11 +63,10 @@ public class AppearanceScreen extends Screen {
                     SpaceClient.getConfigManager().save();
                 }
         ).asAction());
-        y += ROW_H + GAP;
 
         // Light or dark: the menus' palette, the same choice the launcher has
         this.addRenderableWidget(new FlatButton(
-                left, y, PANEL_W, ROW_H,
+                left + half + GAP, y, half, ROW_H,
                 () -> "Design: " + (Theme.dark() ? "Dark" : "Light"),
                 () -> false,
                 () -> {
@@ -81,18 +81,17 @@ public class AppearanceScreen extends Screen {
         // unlike a background a font cannot be judged from its name - the
         // picker has room for a line saying what each one looks like.
         this.addRenderableWidget(new FlatButton(
-                left, y, PANEL_W, ROW_H,
+                left, y, half, ROW_H,
                 () -> "Font: " + gg.spaceclient.font.FontStyle
                         .byId(settings.fontStyle()).label(),
                 () -> false,
                 () -> Screens.open(new FontScreen(this))
         ).asAction());
-        y += ROW_H + GAP;
 
         // A toggle rather than a cycle: the custom menu is either the client's
         // or the game's, and there is no third option to page through.
         this.addRenderableWidget(new FlatButton(
-                left, y, PANEL_W, ROW_H,
+                left + half + GAP, y, half, ROW_H,
                 () -> "Custom main menu",
                 settings::customMenu,
                 () -> {
@@ -102,14 +101,10 @@ public class AppearanceScreen extends Screen {
         ));
         y += ROW_H + GAP + 4;
 
-        // The accent is picked on a wheel; a hex field would mean typing.
-        wheelY = y;
-        this.addRenderableWidget(new ColorWheel(
-                left, y, 96, settings.accentSetting(),
-                () -> SpaceClient.getConfigManager().save()
-        ));
-        y += 96 + GAP + 4;
-
+        // The accent: wheel, hex code and ready-made colours, the same picker every colour setting has
+        accentPicker = ColorPicker.add(this::addRenderableWidget, this.font, left, y, PANEL_W,
+                settings.accentSetting(), false, false, () -> SpaceClient.getConfigManager().save());
+        y += accentPicker.height() + GAP;
 
         this.addRenderableWidget(new FlatButton(
                 left, y, PANEL_W, ROW_H,
@@ -134,20 +129,10 @@ public class AppearanceScreen extends Screen {
                 left + 34, 50, Theme.TEXT_DIM, false);
         graphics.fill(left, 74, left + PANEL_W, 75, Theme.BORDER);
 
+        if (accentPicker != null) accentPicker.drawUnder(graphics);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
-        // The accent as it will look, beside the wheel: a switched-on toggle
-        // and a selected chip, the two places it shows most
-        int px = left + 140;
-        int py = wheelY + 6;
-        graphics.text(this.font, "Accent", px, py, Theme.TEXT, false);
-        graphics.text(this.font, "Used for switches, marks and bars", px, py + 12, Theme.TEXT_DIM, false);
-        Glass.flat(graphics, px, py + 32, 24, 12, Theme.accent(), 6);
-        Glass.flat(graphics, px + 13, py + 33, 10, 10, Theme.TEXT_ON_ACCENT, 5);
-        Glass.flat(graphics, px + 34, py + 30, 70, 16, Theme.CHIP, 8);
-        graphics.text(this.font, "Selected", px + 46, py + 34, Theme.TEXT, false);
-        Glass.flat(graphics, px, py + 56, 120, 3, Theme.CHIP, 1);
-        Glass.flat(graphics, px, py + 56, 78, 3, Theme.accent(), 1);
+        graphics.text(this.font, "Accent colour", left, accentPicker.top(), Theme.TEXT, false);
     }
 
     @Override
