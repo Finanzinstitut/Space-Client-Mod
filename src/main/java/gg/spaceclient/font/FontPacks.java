@@ -148,6 +148,55 @@ public final class FontPacks {
      * the selection from options.txt, so the desired state and the actual state
      * match and no reload is asked for - the font is simply already right.
      */
+    // ---------------------------------------------------------------- smooth TrueType text
+
+    /** The GUI scale the TrueType glyphs were last rasterised for; 0 before the first load. */
+    private static volatile int builtScale = 0;
+    private static int scaleChangedTicks = 0;
+
+    /** Whether the font picked is an outline font, drawn smoothly rather than pixel for pixel. */
+    public static boolean smoothText() {
+        var settings = SpaceClient.getSettings();
+        if (settings == null) return false;
+        String file = FontStyle.byId(settings.fontStyle()).file();
+        return "inter".equals(file) || "opensans".equals(file);
+    }
+
+    private static int guiScale() {
+        try {
+            return Math.max(1, Math.min(8, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale())));
+        } catch (Throwable t) {
+            return 2;
+        }
+    }
+
+    /**
+     * How many pixels one GUI unit covers right now: what the glyphs are
+     * rasterised at, so they land on the screen one to one. Called while fonts load.
+     */
+    public static float rasterScale() {
+        int scale = guiScale();
+        builtScale = scale;
+        return scale;
+    }
+
+    /**
+     * Rebuilds the glyphs once the GUI scale has settled on a new value (a
+     * changed setting, a window moved to another monitor), so they stay sharp.
+     * Every tick; cheap until the scale actually changes.
+     */
+    public static void tick() {
+        if (builtScale == 0 || !smoothText()) { scaleChangedTicks = 0; return; }
+        Minecraft mc = Minecraft.getInstance();
+        if (guiScale() == builtScale) { scaleChangedTicks = 0; return; }
+        // Two seconds of the same new scale: not a window still being dragged
+        if (++scaleChangedTicks < 40) return;
+        scaleChangedTicks = 0;
+        builtScale = guiScale();
+        SpaceClient.LOGGER.info("GUI scale is now {}, redrawing the font for it", builtScale);
+        mc.reloadResourcePacks();
+    }
+
     public static void sync() {
         if (synced) return;
         synced = true;

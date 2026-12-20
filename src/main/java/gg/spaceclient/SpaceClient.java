@@ -177,6 +177,7 @@ public class SpaceClient {
         // a first look, so nothing waits on it if it is down
         gg.spaceclient.net.Backend.check();
         Hooks.onTick(client -> gg.spaceclient.host.WorldHost.tick());
+        Hooks.onTick(client -> gg.spaceclient.font.FontPacks.tick());
 
         // A button on the server list, where switching accounts is actually
         // needed - the in-game menu is out of reach from the main menu.

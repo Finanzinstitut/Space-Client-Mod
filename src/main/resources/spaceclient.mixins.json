@@ -40,7 +40,9 @@
     "DropLockSlotMixin",
     "ScreenScaleMixin",
     "MouseScaleMixin",
-    "PlayerModelEmoteMixin"
+    "PlayerModelEmoteMixin",
+    "FontSmoothMixin",
+    "FontResolutionMixin"
   ],
   "injectors": {
     "defaultRequire": 0
