@@ -46,7 +46,13 @@ public class SessionWatcher {
      * hours before the game started, so the very first renewal happens shortly
      * after launch rather than an hour in.
      */
+    /** Renewals are an hour apart; looking once a second is plenty, and it touches the disk. */
+    private static long lookedAt = 0L;
+
     private static void maybeRenew() {
+        long tick = System.currentTimeMillis();
+        if (tick - lookedAt < 1000L) return;
+        lookedAt = tick;
         if (SessionManager.isBusy()) return;
         if (!LauncherAccounts.isAvailable()) return;
         if (isOfflineProfile()) return;

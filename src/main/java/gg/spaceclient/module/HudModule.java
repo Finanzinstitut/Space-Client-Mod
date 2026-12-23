@@ -102,6 +102,7 @@ public abstract class HudModule extends Module {
     protected long refreshMillis() { return 100; }
 
     private String cachedText = null;
+    private boolean usesCachedText = false;
     private long cachedAt = 0L;
 
     /**
@@ -115,6 +116,7 @@ public abstract class HudModule extends Module {
      * is handed out until it goes stale.
      */
     protected String cachedText(java.util.function.Supplier<String> builder) {
+        usesCachedText = true;
         long now = System.currentTimeMillis();
         if (cachedText == null || now - cachedAt >= refreshMillis()) {
             cachedText = builder.get();
@@ -152,6 +154,18 @@ public abstract class HudModule extends Module {
     protected void invalidateText() {
         cachedText = null;
         cachedLines = null;
+        sized = false;
+    }
+
+    /**
+     * Whether there is anything to show right now. An element with nothing to
+     * say draws nothing at all: an empty plate reads as something broken. The
+     * editor shows it regardless, or it could not be placed.
+     */
+    protected boolean hasContent() { return true; }
+
+    private static boolean inEditor() {
+        return gg.spaceclient.compat.Screens.current() instanceof gg.spaceclient.ui.HudEditorScreen;
     }
 
     /**
@@ -159,6 +173,7 @@ public abstract class HudModule extends Module {
      * this is what the HUD loop calls.
      */
     public void draw(GuiGraphicsExtractor graphics, int x, int y) {
+        if (!hasContent() && !inEditor()) return;
         // When scaling works the matrix has already moved to the element's
         // corner, so everything below draws from the origin instead
         boolean scaled = scale != 1.0f && gg.spaceclient.ui.Scale.push(graphics, x, y, scale);
@@ -232,9 +247,9 @@ public abstract class HudModule extends Module {
      * Every frame asks each element for its size several times - for its
      * position, for its plate, for the editor - and measuring means laying
      * the text out, bidi reordering and all. The profiler had that at more
-     * than a quarter of what the HUD cost. A size held for a few milliseconds
-     * is the same size within a frame, and at worst a frame late after the
-     * text changes.
+     * than a quarter of what the HUD cost. The size is held for a few frames,
+     * and measured again at once when the text is due to be rebuilt, so the
+     * plate and the text on it always change together.
      */
     private int sizeWidth, sizeHeight;
     private long sizedAt = 0L;
@@ -242,7 +257,8 @@ public abstract class HudModule extends Module {
 
     private void measure() {
         long now = System.nanoTime();
-        if (sized && now - sizedAt < SIZE_HOLD_NANOS) return;
+        boolean textDue = cachedText == null || System.currentTimeMillis() - cachedAt >= refreshMillis();
+        if (sized && now - sizedAt < (usesCachedText && !textDue ? TEXT_HOLD_NANOS : SIZE_HOLD_NANOS)) return;
         sized = true;
         sizeWidth = getWidth();
         sizeHeight = getHeight();
@@ -250,6 +266,7 @@ public abstract class HudModule extends Module {
     }
 
     private static final long SIZE_HOLD_NANOS = 4_000_000L;
+    private static final long TEXT_HOLD_NANOS = 100_000_000L;
 
     protected int measuredWidth() { measure(); return sizeWidth; }
     protected int measuredHeight() { measure(); return sizeHeight; }

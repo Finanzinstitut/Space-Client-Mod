@@ -116,8 +116,22 @@ public final class Badges {
      */
     private static final long REFRESH_MS = 60 * 1000L;
 
-    private static final Map<UUID, Rank> byUuid = new ConcurrentHashMap<>();
-    private static final Map<String, Rank> byName = new ConcurrentHashMap<>();
+    /**
+     * The list, replaced as a whole. It used to be emptied and filled again in
+     * place, on another thread, once a minute: whoever looked in between saw
+     * nobody with a rank - ranked modules blinked off for a moment, and the
+     * player was told about a "new rank" they had all along.
+     */
+    private record Ranks(Map<UUID, Rank> byUuid, Map<String, Rank> byName) {}
+    private static volatile Ranks ranks = new Ranks(Map.of(), Map.of());
+
+    /** True once the branch's list has been read, or could not be. */
+    private static volatile boolean settled = false;
+
+    /** One for the session: each client brings threads of its own. */
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     private static volatile long nextRefresh = 0L;
     private static volatile boolean bundledLoaded = false;
@@ -127,7 +141,8 @@ public final class Badges {
 
     /** What the list is doing, for the diagnostics page. */
     public static String status() {
-        return byUuid.size() + " by id, " + byName.size() + " by name (" + status + ")";
+        Ranks list = ranks;
+        return list.byUuid.size() + " by id, " + list.byName.size() + " by name (" + status + ")";
     }
 
     /**
@@ -138,12 +153,13 @@ public final class Badges {
      * this list gets that mark only while the entry has no uuid against it.
      */
     public static Rank rankFor(UUID uuid, String name) {
+        Ranks list = ranks;
         if (uuid != null) {
-            Rank byId = byUuid.get(uuid);
+            Rank byId = list.byUuid.get(uuid);
             if (byId != null) return byId;
         }
         if (name != null && !name.isEmpty()) {
-            return byName.get(name.toLowerCase(Locale.ROOT));
+            return list.byName.get(name.toLowerCase(Locale.ROOT));
         }
         return null;
     }
@@ -167,6 +183,9 @@ public final class Badges {
      * when it moves. Called from the tick, where the player is in reach.
      */
     public static void checkOwn(java.util.UUID uuid, String name) {
+        // The copy in the jar is as old as the jar. Until the current list has
+        // been read, a difference between the two is not news.
+        if (!settled) return;
         Rank now = rankFor(uuid, name);
         if (!ownKnown) {
             ownKnown = true;
@@ -175,6 +194,9 @@ public final class Badges {
         }
         if (now == own) return;
         own = now;
+        // A rank that was taken away is nothing to announce, and there is
+        // no label to announce it with
+        if (now == null) return;
         gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.RANK,
                 "Neuer Rang", now.label(), now.accent() | 0xFF000000);
     }
@@ -226,7 +248,10 @@ public final class Badges {
         // while does not start a second one behind it on the next tick.
         nextRefresh = now + REFRESH_MS;
 
-        CompletableFuture.runAsync(Badges::refresh);
+        CompletableFuture.runAsync(() -> {
+            refresh();
+            settled = true;
+        });
     }
 
     private static void loadBundled() {
@@ -247,9 +272,6 @@ public final class Badges {
 
     private static void refresh() {
         try {
-            HttpClient client = HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(10))
-                    .build();
 
             // Past the cache rather than through it. Without the changing
             // parameter the file is served from an edge that holds it for
@@ -263,7 +285,7 @@ public final class Badges {
                     .build();
 
             HttpResponse<String> response =
-                    client.send(request, HttpResponse.BodyHandlers.ofString());
+                    HTTP.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
                 // Keep whatever is already loaded. A list that vanishes because
@@ -319,10 +341,7 @@ public final class Badges {
                 }
             }
 
-            byUuid.clear();
-            byUuid.putAll(ids);
-            byName.clear();
-            byName.putAll(names);
+            ranks = new Ranks(ids, names);
 
             return ids.size() + names.size();
 

@@ -92,6 +92,8 @@ public class ZoomModule extends Module {
     }
 
     private boolean keyDown() {
+        // The keyboard is read directly, which also hears a C typed in chat
+        if (gg.spaceclient.compat.Screens.current() != null) return false;
         if (!key.is("BINDING") && RawKeyboard.isAvailable()) {
             int code = RawKeyboard.codeFor(key.get());
             if (code != RawKeyboard.UNKNOWN) {

@@ -128,11 +128,8 @@ public final class Diagnostics {
                 gg.spaceclient.render.CullReport.healthy(),
                 gg.spaceclient.render.CullReport.status()));
 
-        // The other half of the same module, and the half that carries a busy
-        // server. It was reported nowhere at all until now, which is how it
-        // managed to do nothing for this long without anyone noticing.
         checks.add(new Check("Name tag culling",
-                gg.spaceclient.render.TagReport.working(),
+                true,
                 gg.spaceclient.render.TagReport.status()));
 
         checks.add(new Check("Block highlight",

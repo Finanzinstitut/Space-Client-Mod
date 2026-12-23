@@ -5,8 +5,12 @@ import gg.spaceclient.setting.BooleanSetting;
 import gg.spaceclient.setting.IntSetting;
 import gg.spaceclient.setting.SettingGroup;
 
-import net.minecraft.client.Minecraft;
+import gg.spaceclient.render.CullReport;
+
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 
 /**
  * Stops the game drawing things nobody can read anyway.
@@ -61,82 +65,109 @@ public class FpsBoostModule extends Module {
 
     private final BooleanSetting cullTags = new BooleanSetting(
             "cull_tags", "Cull far name tags",
-            "Stop drawing name tags that are too small to read", true);
+            "Stop drawing name tags that are too small to read", false);
 
     private final IntSetting tagDistance = new IntSetting(
             "tag_distance", "Tag distance",
             "How far away name tags stop being drawn, in blocks", 32, 8, 64);
 
+    // --- small things ---
+
+    private final BooleanSetting cullSmall = new BooleanSetting(
+            "cull_small", "Cull far orbs and arrows",
+            "Stop drawing experience orbs and arrows past a distance", true);
+
+    private final IntSetting smallDistance = new IntSetting(
+            "small_distance", "Orb and arrow distance",
+            "How far away orbs and arrows stop being drawn, in blocks", 48, 8, 128);
+
     public FpsBoostModule() {
         super("fpsboost", "FPS Boost",
-                "Skips drawing work whose result nobody could see", false);
+                "Skips drawing work whose result nobody could see", true);
+        instance = this;
         addGroups(
                 SettingGroup.of("Dropped items", "The heaviest thing on a busy server",
                         cullItems, itemDistance, capItems, itemBudget),
+                SettingGroup.of("Orbs and arrows", "Tiny, many, and gone from sight long before the game stops drawing them",
+                        cullSmall, smallDistance),
                 SettingGroup.of("Name tags", "Text too small to read still costs the same",
                         cullTags, tagDistance)
         );
     }
 
-    // --- the frame budget ---
+    // --- what is drawn ---
+
+    /** Set once, by the constructor: asked for every entity in every frame. */
+    private static FpsBoostModule instance;
+
+    /** Two blocks to a ring; the last one takes everything further out. */
+    private static final int RINGS = 64;
+    private final int[] seen = new int[RINGS];
+
+    /** The ring the budget runs out in, and how many items of that ring still fit. */
+    private int lastRing = RINGS;
+    private int roomInLastRing = 0;
+    private int usedInLastRing = 0;
 
     /**
-     * Items drawn so far this frame.
+     * Whether an entity is worth drawing, seen from the camera.
      *
-     * Reset when the frame changes rather than on a timer, because two draws
-     * in the same frame must share one budget and two draws a frame apart must
-     * not. The frame is identified by the game's own counter.
+     * Called before the game does any work on it - see EntityCullMixin.
      */
-    private int itemsThisFrame = 0;
-    private long frameToken = -1L;
-
-    private void newFrameIfNeeded() {
-        long now = frameOf();
-        if (now != frameToken) {
-            frameToken = now;
-            itemsThisFrame = 0;
+    public static boolean draws(Entity entity, double camX, double camY, double camZ) {
+        FpsBoostModule boost = instance;
+        if (boost == null || !boost.isEnabled()) return true;
+        if (entity instanceof ItemEntity) {
+            boolean draw = boost.allowItem(entity.distanceToSqr(camX, camY, camZ));
+            if (draw) CullReport.keptItem(); else CullReport.culledItem();
+            return draw;
         }
-    }
-
-    /**
-     * Something that changes once per frame.
-     *
-     * Taken from the render clock rather than a frame counter because nothing
-     * here has compiled against one, and any value that is stable within a
-     * frame and different between frames does the job. Nanosecond time divided
-     * down to a millisecond is stable across the few microseconds a frame's
-     * entity pass takes.
-     */
-    private static long frameOf() {
-        return System.nanoTime() / 1_000_000L;
-    }
-
-    /**
-     * Whether a dropped item is worth drawing.
-     *
-     * Distance first, budget second: the budget should be spent on the items
-     * closest to the camera, and entities arrive in roughly that order because
-     * the game walks them by section. Spending it on whatever was furthest
-     * would be worse than not having one.
-     */
-    public boolean allowItem(Entity entity) {
-        if (!isEnabled() || entity == null) return true;
-
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return true;
-
-        if (cullItems.get()) {
-            double limit = itemDistance.get();
-            if (entity.distanceTo(mc.player) > limit) return false;
+        if (boost.cullSmall.get() && (entity instanceof ExperienceOrb || entity instanceof AbstractArrow)) {
+            double limit = boost.smallDistance.get();
+            return entity.distanceToSqr(camX, camY, camZ) <= limit * limit;
         }
-
-        if (capItems.get()) {
-            newFrameIfNeeded();
-            if (itemsThisFrame >= itemBudget.get()) return false;
-            itemsThisFrame++;
-        }
-
         return true;
+    }
+
+    /**
+     * Distance first, then the budget, spent on the nearest items.
+     *
+     * The game hands entities over in no useful order, so which ones are the
+     * nearest is taken from the frame before: how many items lay in each ring
+     * around the camera. Every ring up to the one where the budget runs out is
+     * drawn whole, and that last one for as long as there is room.
+     */
+    private boolean allowItem(double distanceSq) {
+        double distance = Math.sqrt(distanceSq);
+        if (cullItems.get() && distance > itemDistance.get()) return false;
+        if (!capItems.get()) return true;
+
+        int ring = Math.min(RINGS - 1, (int) (distance / 2));
+        seen[ring]++;
+        if (ring < lastRing) return true;
+        return ring == lastRing && usedInLastRing++ < roomInLastRing;
+    }
+
+    /** Once a frame, after the world's entities: works out the next frame's budget. */
+    public static void frameDone() {
+        FpsBoostModule boost = instance;
+        if (boost == null || !boost.isEnabled()) return;
+        boost.share(boost.itemBudget.get());
+    }
+
+    private void share(int budget) {
+        lastRing = RINGS;
+        roomInLastRing = 0;
+        usedInLastRing = 0;
+        int left = budget;
+        for (int ring = 0; ring < RINGS; ring++) {
+            if (seen[ring] > left && lastRing == RINGS) {
+                lastRing = ring;
+                roomInLastRing = left;
+            }
+            left -= seen[ring];
+            seen[ring] = 0;
+        }
     }
 
     /** Whether a name tag at this distance is worth laying out. */
@@ -145,6 +176,27 @@ public class FpsBoostModule extends Module {
 
         double limit = tagDistance.get();
         return distanceSquared <= limit * limit;
+    }
+
+    /**
+     * The module was off for everybody until 1.79.0, so a saved "off" says
+     * nothing about what the player wants. It is switched on once; name tags
+     * keep their distance unless somebody had the module running.
+     */
+    @Override
+    public void load(com.google.gson.JsonObject json) {
+        super.load(json);
+        if (json.has("offered")) return;
+        if (!isEnabled()) {
+            cullTags.set(false);
+            setEnabled(true);
+        }
+    }
+
+    @Override
+    public void save(com.google.gson.JsonObject json) {
+        super.save(json);
+        json.addProperty("offered", true);
     }
 
     /** What the module is currently doing, for the diagnostics screen. */

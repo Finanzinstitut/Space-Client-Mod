@@ -143,6 +143,9 @@ public class SuppliesModule extends HudModule {
     }
 
     @Override
+    protected boolean hasContent() { return !entries().isEmpty(); }
+
+    @Override
     public int getWidth() {
         int width = 0;
         for (Entry entry : entries()) {

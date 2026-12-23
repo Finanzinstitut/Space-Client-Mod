@@ -95,6 +95,9 @@ public class DurabilityModule extends HudModule {
     }
 
     @Override
+    protected boolean hasContent() { return !readings().isEmpty(); }
+
+    @Override
     public int getWidth() {
         int width = 0;
         for (Reading reading : readings()) width = Math.max(width, mc.font.width(reading.label()));

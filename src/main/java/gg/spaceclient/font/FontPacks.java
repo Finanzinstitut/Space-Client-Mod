@@ -163,6 +163,9 @@ public final class FontPacks {
         return "inter".equals(file) || "opensans".equals(file);
     }
 
+    /** Pixels to one of the game's GUI units, as it is this moment. */
+    public static float windowScale() { return guiScale(); }
+
     private static int guiScale() {
         try {
             return Math.max(1, Math.min(8, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale())));

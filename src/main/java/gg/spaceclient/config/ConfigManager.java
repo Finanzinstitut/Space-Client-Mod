@@ -20,7 +20,41 @@ public class ConfigManager {
         this.file = gg.spaceclient.platform.Platform.configDir().resolve("spaceclient.json");
     }
 
+    /** When the last change came in that is not on the disk yet; 0 for none. */
+    private volatile long changedAt = 0L;
+    private boolean hooked = false;
+
+    /** Long enough that a slider being dragged is one write, not one per step. */
+    private static final long SETTLE_MS = 400L;
+
+    /**
+     * Notes that something changed; the file is written once it has settled.
+     *
+     * Every step of a slider and every frame of a colour being picked asks for
+     * a save, and each one used to write the whole file and copy a backup on
+     * the thread that draws the game. Written at the latest when the game
+     * closes.
+     */
     public void save() {
+        changedAt = System.currentTimeMillis();
+        if (hooked) return;
+        hooked = true;
+        Runtime.getRuntime().addShutdownHook(new Thread(this::flush, "space-client-config"));
+    }
+
+    /** Once a tick. */
+    public void tick() {
+        long at = changedAt;
+        if (at != 0L && System.currentTimeMillis() - at >= SETTLE_MS) flush();
+    }
+
+    private synchronized void flush() {
+        if (changedAt == 0L) return;
+        changedAt = 0L;
+        write();
+    }
+
+    private void write() {
         JsonObject root = new JsonObject();
 
         JsonObject interfaceJson = new JsonObject();
@@ -97,7 +131,7 @@ public class ConfigManager {
     public void load() {
         if (!Files.exists(file)) {
             loadedCleanly = true;
-            save();
+            write();
             return;
         }
         JsonObject root = parse(file);
