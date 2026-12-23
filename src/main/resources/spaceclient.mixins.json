@@ -44,7 +44,9 @@
     "FontSmoothMixin",
     "FontResolutionMixin",
     "FontMenuMixin",
-    "FontGlyphOffsetMixin"
+    "FontGlyphOffsetMixin",
+    "EntityCullMixin",
+    "TextSnapMixin"
   ],
   "injectors": {
     "defaultRequire": 0

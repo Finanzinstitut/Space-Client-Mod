@@ -39,6 +39,7 @@ public class LevelRendererMixin {
     //$$                                         CallbackInfo ci) {
     //#endif
         try {
+            gg.spaceclient.modules.FpsBoostModule.frameDone();
             HitboxRenderer.submit(collector);
             gg.spaceclient.render.BlockHighlightRenderer.submit(collector);
             gg.spaceclient.render.LightLevelRenderer.submit(collector);

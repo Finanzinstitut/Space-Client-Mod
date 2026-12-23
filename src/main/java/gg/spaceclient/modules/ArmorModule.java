@@ -94,6 +94,9 @@ public class ArmorModule extends HudModule {
     private boolean wantsPercent() { return !"Bar".equals(display.get()); }
 
     @Override
+    protected boolean hasContent() { return !pieces().isEmpty(); }
+
+    @Override
     public int getWidth() {
         int count = Math.max(1, pieces().size());
         if (vertical()) {

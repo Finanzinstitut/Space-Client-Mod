@@ -54,39 +54,6 @@ public class ItemEntityRendererMixin {
         }
 
         spaceclient$settle(entity, state, partialTicks);
-        spaceclient$judge(entity, state);
-    }
-
-    /**
-     * Decides here whether this item is worth drawing at all.
-     *
-     * Moved from shouldRender, which never matched: the diagnostics said so
-     * plainly - "hook never ran". Rather than guess that method's shape a
-     * second time, the decision rides on the one injection in this class whose
-     * descriptor is spelled out and proven to apply.
-     *
-     * The verdict cannot cancel anything from here, so it is carried on the
-     * render state and acted on when the item is submitted. That costs the
-     * extraction of an item that will not be drawn, which is a fraction of
-     * what drawing it costs.
-     */
-    private void spaceclient$judge(ItemEntity entity, ItemEntityRenderState state) {
-        try {
-            var manager = gg.spaceclient.SpaceClient.getModuleManager();
-            if (manager == null) return;
-
-            var module = manager.get("fpsboost");
-            if (!(module instanceof gg.spaceclient.modules.FpsBoostModule boost)) return;
-
-            boolean draw = boost.allowItem(entity);
-            ((ItemPhysicsHolder) (Object) state).spaceclient$setSkipped(!draw);
-
-            if (draw) gg.spaceclient.render.CullReport.keptItem();
-            else gg.spaceclient.render.CullReport.culledItem();
-
-        } catch (Throwable ignored) {
-            // Draw it, as the game would have
-        }
     }
 
     /**
@@ -151,18 +118,6 @@ public class ItemEntityRendererMixin {
     private void spaceclient$grow(ItemEntityRenderState state, PoseStack poseStack,
                                   SubmitNodeCollector collector, CameraRenderState camera,
                                   CallbackInfo ci) {
-        // Before anything is pushed. Cancelling after a pushPose would leave
-        // the matrix stack unbalanced and every later draw inside a transform
-        // that was never meant for it - a whole frame ruined to save one item.
-        try {
-            if (((ItemPhysicsHolder) (Object) state).spaceclient$isSkipped()) {
-                ci.cancel();
-                return;
-            }
-        } catch (Throwable ignored) {
-            // Draw it
-        }
-
         ItemScaleReport.sawGround();
         poseStack.pushPose();
         float scale = spaceclient$scaleFor(state);

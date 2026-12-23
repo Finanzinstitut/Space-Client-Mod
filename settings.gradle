@@ -12,8 +12,12 @@ rootProject.name = 'spaceclient'
 
 // One project per supported Minecraft version (full releases only) and mod
 // loader: versions/<mc> is Fabric, versions/<mc>-neoforge and -forge the others
+// -Ponly=26.3,26.3-forge sets up just those, for working on one of them:
+// setting up every Minecraft takes minutes on a fresh machine
+def only = startParameter.projectProperties.get('only')?.split(',') as List
 ['1.21.11', '26.1', '26.2', '26.3', '26.4'].each { mc ->
     ['', '-neoforge', '-forge'].each { loader ->
+        if (only && !only.contains("${mc}${loader}".toString())) return
         include ":${mc}${loader}"
         project(":${mc}${loader}").projectDir = file("versions/${mc}${loader}")
     }

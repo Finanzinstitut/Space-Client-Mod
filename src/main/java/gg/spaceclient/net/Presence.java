@@ -92,7 +92,7 @@ public final class Presence {
      */
     private static final int CATCHUP_ATTEMPTS = 8;
 
-    private static final Set<UUID> badged = ConcurrentHashMap.newKeySet();
+    private static volatile Set<UUID> badged = Set.of();
 
     private static volatile boolean registering = false;
     private static volatile boolean fetching = false;
@@ -235,8 +235,7 @@ public final class Presence {
                             }
                         }
 
-                        badged.clear();
-                        badged.addAll(fresh);
+                        badged = fresh;
                         rosterLoaded = true;
 
                         // Settle onto the slow interval only once this account

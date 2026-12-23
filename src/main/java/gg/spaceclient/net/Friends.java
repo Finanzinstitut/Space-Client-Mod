@@ -338,6 +338,13 @@ public final class Friends {
     private static boolean onlineFirst = true;
 
     /**
+     * When each friend was last announced. Changing servers takes somebody off
+     * the roster for a moment, and that is not them coming online again.
+     */
+    private static final java.util.Map<String, Long> announcedAt = new java.util.HashMap<>();
+    private static final long ANNOUNCE_AGAIN_MS = 15 * 60_000L;
+
+    /**
      * Announces friends who start playing with Space Client. Reads the badge
      * roster the name tags already keep, so it costs no request of its own.
      */
@@ -360,6 +367,7 @@ public final class Friends {
         if (!onlineFirst) {
             for (Person p : friends()) {
                 if (online.contains(p.uuid()) && !onlineSeen.contains(p.uuid())) {
+                    if (now - announcedAt.getOrDefault(p.uuid(), 0L) < ANNOUNCE_AGAIN_MS) continue;
                     gg.spaceclient.render.Notifications.show(gg.spaceclient.render.Notifications.Kind.ONLINE,
                             p.name() + " ist online", "spielt jetzt mit Space Client");
                 }
@@ -368,6 +376,7 @@ public final class Friends {
         if (!friends().isEmpty()) onlineFirst = false;
         onlineSeen.clear();
         onlineSeen.addAll(online);
+        for (String uuid : online) announcedAt.put(uuid, now);
     }
 
     /** Whether a list has been loaded before, so the first one is not news. */
